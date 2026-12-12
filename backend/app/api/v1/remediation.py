@@ -70,6 +70,7 @@ def create_structured_proposal(
             risk_level=payload.risk_level,
             expected_result=payload.expected_result,
             execution_mode=payload.execution_mode,
+            proposed_by=current_user.username if isinstance(current_user, User) else None,
         )
     except Exception as exc:
         raise _handle_remediation_error(exc)

@@ -51,6 +51,7 @@ class RemediationEngine:
         risk_level: str = "low",
         expected_result: str = "Network state restored",
         execution_mode: str = "SIMULATION",
+        proposed_by: Optional[str] = None,
     ) -> RemediationProposal:
         validate_device_id(device_id)
         device = db.query(Device).filter(Device.id == device_id).first()
@@ -76,6 +77,7 @@ class RemediationEngine:
             operation=op_enum.value,
             parameters=norm_params,
             execution_mode=mode_upper,
+            proposed_by=proposed_by,
             proposed_commands=proposed_cmds,
             rollback_commands=rollback_cmds,
             risk_level=risk_level,
@@ -176,6 +178,10 @@ class RemediationEngine:
         if proposal.status != "PENDING_APPROVAL":
             raise DuplicateExecutionError(
                 f"Cannot approve proposal in status '{proposal.status}'. Expected 'PENDING_APPROVAL'."
+            )
+        if proposal.proposed_by and proposal.proposed_by == approved_by:
+            raise ApprovalBindingError(
+                "Self-approval is prohibited: proposer cannot approve their own remediation."
             )
 
         device, op_enum, norm_params = RemediationEngine._resolve_and_validate_proposal(db, proposal)

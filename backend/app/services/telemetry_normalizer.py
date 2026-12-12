@@ -29,6 +29,33 @@ class TelemetryNormalizer:
         return "FRESH" if age <= limit else "STALE"
 
     @staticmethod
+    def calculate_counter_utilization(
+        prev_octets: Optional[int],
+        curr_octets: Optional[int],
+        elapsed_seconds: float,
+        speed_bps: Optional[int],
+        counter_bits: int = 32,
+        device_restarted: bool = False,
+    ) -> Optional[Dict[str, float]]:
+        """
+        Compute interface bps and utilization % from SNMP octet counter deltas.
+        Handles 32-bit/64-bit wraparound and device restarts; never converts missing data to zero.
+        """
+        if prev_octets is None or curr_octets is None or elapsed_seconds <= 0 or not speed_bps or speed_bps <= 0:
+            return None
+        if curr_octets < prev_octets:
+            if device_restarted:
+                return None
+            max_counter = 1 << (64 if counter_bits == 64 else 32)
+            delta_octets = (max_counter - prev_octets) + curr_octets
+        else:
+            delta_octets = curr_octets - prev_octets
+
+        bps = (delta_octets * 8.0) / float(elapsed_seconds)
+        utilization_pct = round(min(100.0, max(0.0, (bps / float(speed_bps)) * 100.0)), 2)
+        return {"bps": round(bps, 2), "utilization_pct": utilization_pct}
+
+    @staticmethod
     def record_device_metrics(
         db: Session,
         device_id: Optional[str],

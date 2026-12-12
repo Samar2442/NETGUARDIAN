@@ -239,6 +239,7 @@ class RemediationProposal(Base):
     operation = Column(String(64), nullable=True)
     parameters = Column(JSON, default=dict)
     execution_mode = Column(String(20), default="SIMULATION")
+    proposed_by = Column(String(50), nullable=True)
     proposed_commands = Column(Text, nullable=False)
     rollback_commands = Column(Text, nullable=False)
     risk_level = Column(String(20), default="low")  # low, medium, high

@@ -9,6 +9,7 @@ TABLE_MIGRATIONS = {
         "operation": "VARCHAR(64)",
         "parameters": "JSON DEFAULT '{}'",
         "execution_mode": "VARCHAR(20) DEFAULT 'SIMULATION'",
+        "proposed_by": "VARCHAR(50)",
         "config_revision": "VARCHAR(64)",
         "approval_digest": "VARCHAR(64)",
         "executed_by": "VARCHAR(50)",

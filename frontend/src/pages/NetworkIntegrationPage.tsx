@@ -146,21 +146,53 @@ export const NetworkIntegrationPage: React.FC = () => {
                   <th className="py-2 pr-2">IP</th>
                   <th className="py-2 pr-2">Env</th>
                   <th className="py-2 pr-2">Protocol</th>
-                  <th className="py-2 pr-2">Status</th>
+                  <th className="py-2 pr-2">Auth / Host-Key</th>
+                  <th className="py-2 pr-2">Capabilities</th>
+                  <th className="py-2 pr-2">Last Poll</th>
+                  <th className="py-2 pr-2">Freshness</th>
+                  <th className="py-2 pr-2">Status &amp; Reason</th>
                   <th className="py-2">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-800/70">
-                {profiles.map((p) => (
+                {profiles.map((p) => {
+                  const caps = Object.entries(p.capabilities || {})
+                    .filter(([, v]) => Boolean(v))
+                    .map(([k]) => k)
+                    .join(', ') || 'unprobed';
+                  const isStale = (telemetryHealth?.stale_devices || []).some((s: any) => s.device_id === p.device_id);
+                  const freshness = isStale ? 'STALE' : (p.last_successful_connection ? 'FRESH' : 'MISSING');
+                  return (
                   <tr key={p.id} className="text-slate-700 dark:text-slate-300">
                     <td className="py-2 pr-2 font-semibold">{p.device_name}</td>
                     <td className="py-2 pr-2">{p.management_ip}:{p.port}</td>
                     <td className="py-2 pr-2"><Badge variant="info">{p.environment}</Badge></td>
                     <td className="py-2 pr-2">{p.protocol}</td>
                     <td className="py-2 pr-2">
+                      {p.host_key_verified ? (
+                        <Badge variant="success">PINNED</Badge>
+                      ) : (
+                        <Badge variant="neutral">UNVERIFIED</Badge>
+                      )}
+                    </td>
+                    <td className="py-2 pr-2 text-[11px]">{caps}</td>
+                    <td className="py-2 pr-2 text-[11px]">
+                      {p.last_successful_connection ? new Date(p.last_successful_connection).toLocaleString() : 'Never'}
+                    </td>
+                    <td className="py-2 pr-2">
+                      <Badge variant={freshness === 'FRESH' ? 'success' : freshness === 'STALE' ? 'warning' : 'neutral'}>
+                        {freshness}
+                      </Badge>
+                    </td>
+                    <td className="py-2 pr-2">
                       <Badge variant={p.connection_status === 'CONNECTED' ? 'success' : p.connection_status === 'ERROR' ? 'danger' : 'neutral'}>
                         {p.connection_status}
                       </Badge>
+                      {p.last_connection_error && (
+                        <div className="text-[10px] text-rose-400 mt-0.5 max-w-xs truncate" title={p.last_connection_error}>
+                          {p.last_connection_error}
+                        </div>
+                      )}
                     </td>
                     <td className="py-2 flex gap-2">
                       <button onClick={() => handleTest(p.id)} className="px-2 py-1 rounded bg-slate-100 dark:bg-slate-800 hover:bg-slate-700 text-slate-800 dark:text-slate-200">
@@ -168,7 +200,8 @@ export const NetworkIntegrationPage: React.FC = () => {
                       </button>
                     </td>
                   </tr>
-                ))}
+                  );
+                })}
               </tbody>
             </table>
           </div>
