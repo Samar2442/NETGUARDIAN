@@ -40,26 +40,51 @@ const PrivateRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => 
 };
 
 export const App: React.FC = () => {
-  const { setWsConnected, isAuthenticated } = useAppStore();
+  const { setWsConnected, isAuthenticated, token } = useAppStore();
 
   useEffect(() => {
-    const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-    const wsUrl = `${protocol}//${window.location.host}/ws`;
-    let ws: WebSocket | null = null;
-
-    try {
-      ws = new WebSocket(wsUrl);
-      ws.onopen = () => setWsConnected(true);
-      ws.onclose = () => setWsConnected(false);
-      ws.onerror = () => setWsConnected(false);
-    } catch {
+    if (!isAuthenticated || !token) {
       setWsConnected(false);
+      return;
     }
 
+    const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+    const wsUrl = `${protocol}//${window.location.host}/ws?token=${encodeURIComponent(token)}`;
+    let ws: WebSocket | null = null;
+    let reconnectTimer: number | null = null;
+    let cancelled = false;
+    let attempt = 0;
+
+    const connect = () => {
+      if (cancelled) return;
+      try {
+        ws = new WebSocket(wsUrl);
+        ws.onopen = () => {
+          attempt = 0;
+          setWsConnected(true);
+        };
+        ws.onclose = () => {
+          setWsConnected(false);
+          if (!cancelled) {
+            const delay = Math.min(30000, 1000 * Math.pow(2, attempt));
+            attempt += 1;
+            reconnectTimer = window.setTimeout(connect, delay);
+          }
+        };
+        ws.onerror = () => setWsConnected(false);
+      } catch {
+        setWsConnected(false);
+      }
+    };
+
+    connect();
+
     return () => {
+      cancelled = true;
+      if (reconnectTimer !== null) window.clearTimeout(reconnectTimer);
       if (ws) ws.close();
     };
-  }, [setWsConnected]);
+  }, [setWsConnected, isAuthenticated, token]);
 
   return (
     <BrowserRouter>
