@@ -85,6 +85,20 @@ TABLE_MIGRATIONS = {
         "timeline": "JSON DEFAULT '[]'",
         "analysis_timestamp": "DATETIME",
     },
+    "config_snapshots": {
+        "version_number": "INTEGER DEFAULT 1",
+        "previous_version_id": "VARCHAR(36)",
+        "source_environment": "VARCHAR(20) DEFAULT 'SIMULATION'",
+        "collection_method": "VARCHAR(30) DEFAULT 'SIMULATION'",
+        "collection_status": "VARCHAR(20) DEFAULT 'SUCCESS'",
+        "created_by": "VARCHAR(50) DEFAULT 'system'",
+        "is_approved_baseline": "BOOLEAN DEFAULT 0",
+        "redacted_content": "TEXT",
+    },
+    "config_drifts": {
+        "source_environment": "VARCHAR(20) DEFAULT 'SIMULATION'",
+        "diff_hash": "VARCHAR(64)",
+    },
 }
 
 

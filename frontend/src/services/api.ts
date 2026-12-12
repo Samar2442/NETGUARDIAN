@@ -250,4 +250,96 @@ export const api = {
   syncLabServer: (serverId: string, targetId: string) =>
     request<any>(`/integrations/labs/servers/${serverId}/sync`, { method: 'POST', body: JSON.stringify({ target_id: targetId }) }),
   getIntegrationValidationReport: () => request<any>('/integrations/validation-report'),
+
+  // Milestone 9: Configuration Backup, Compliance, Drift & Change Management
+  createConfigBackup: (payload: { device_id: string; environment?: string; config_type?: string; mark_as_baseline?: boolean }) =>
+    request<any>('/config/backups', { method: 'POST', body: JSON.stringify(payload) }),
+  getDeviceBackups: (deviceId: string, environment?: string) =>
+    request<any[]>(`/config/backups/${deviceId}${environment ? `?environment=${encodeURIComponent(environment)}` : ''}`),
+  getConfigVersionDetail: (snapshotId: string) => request<any>(`/config/versions/${snapshotId}`),
+  compareConfigVersions: (snapshot_a_id: string, snapshot_b_id: string) =>
+    request<any>('/config/compare', { method: 'POST', body: JSON.stringify({ snapshot_a_id, snapshot_b_id }) }),
+  prepareRestorePreview: (device_id: string, target_snapshot_id: string) =>
+    request<any>('/config/restore-preview', { method: 'POST', body: JSON.stringify({ device_id, target_snapshot_id }) }),
+  evaluateDeviceCompliance: (deviceId: string, environment = 'SIMULATION') =>
+    request<any>(`/config/compliance/evaluate/${deviceId}?environment=${encodeURIComponent(environment)}`, { method: 'POST' }),
+  evaluateCampusCompliance: (environment = 'SIMULATION') =>
+    request<any>(`/config/compliance/evaluate-all?environment=${encodeURIComponent(environment)}`, { method: 'POST' }),
+  getComplianceOverview: (environment?: string) =>
+    request<any>(`/config/compliance/overview${environment ? `?environment=${encodeURIComponent(environment)}` : ''}`),
+  getComplianceResults: (params: { environment?: string; device_id?: string; severity?: string; status?: string } = {}) => {
+    const qs = new URLSearchParams();
+    if (params.environment) qs.set('environment', params.environment);
+    if (params.device_id) qs.set('device_id', params.device_id);
+    if (params.severity) qs.set('severity', params.severity);
+    if (params.status) qs.set('status', params.status);
+    return request<any[]>(`/config/compliance/results?${qs.toString()}`);
+  },
+  detectConfigDrift: (deviceId: string, environment = 'SIMULATION') =>
+    request<any>(`/config/drift/detect/${deviceId}?environment=${encodeURIComponent(environment)}`, { method: 'POST' }),
+  getDriftHistory: (environment?: string) =>
+    request<any[]>(`/config/drift/history${environment ? `?environment=${encodeURIComponent(environment)}` : ''}`),
+
+  getChangesOverview: () => request<any>('/changes/overview'),
+  getChanges: (params: { state?: string; environment?: string } = {}) => {
+    const qs = new URLSearchParams();
+    if (params.state) qs.set('state', params.state);
+    if (params.environment) qs.set('environment', params.environment);
+    return request<any[]>(`/changes?${qs.toString()}`);
+  },
+  createChange: (payload: any) => request<any>('/changes', { method: 'POST', body: JSON.stringify(payload) }),
+  submitChange: (id: string) => request<any>(`/changes/${id}/submit`, { method: 'POST' }),
+  approveChange: (id: string) => request<any>(`/changes/${id}/approve`, { method: 'POST' }),
+  rejectChange: (id: string, reason: string) =>
+    request<any>(`/changes/${id}/reject`, { method: 'POST', body: JSON.stringify({ reason }) }),
+  precheckChange: (id: string) => request<any>(`/changes/${id}/precheck`, { method: 'POST' }),
+  executeChange: (id: string) => request<any>(`/changes/${id}/execute`, { method: 'POST' }),
+  verifyChange: (id: string) => request<any>(`/changes/${id}/verify`, { method: 'POST' }),
+  rollbackChange: (id: string) => request<any>(`/changes/${id}/rollback`, { method: 'POST' }),
+  getChangeTimeline: (id: string) => request<any[]>(`/changes/${id}/timeline`),
+
+  // Advanced Enterprise Topology & Animated Scenarios
+  getEnterpriseTopology: () => request<any>('/enterprise/topology'),
+  getEnterpriseVlansIpPlan: () => request<any>('/enterprise/vlans-ip-plan'),
+  validateEnterpriseTopology: () => request<any>('/enterprise/validate'),
+  traceEnterprisePath: (source_id: string, target_id: string) =>
+    request<any>(`/enterprise/path-trace?source_id=${encodeURIComponent(source_id)}&target_id=${encodeURIComponent(target_id)}`),
+  getScenarios: () => request<any[]>('/enterprise/scenarios'),
+  runScenario: (scenarioKey: string, seed = 42) =>
+    request<any>(`/enterprise/scenarios/${encodeURIComponent(scenarioKey)}/run?seed=${seed}`, { method: 'POST' }),
+
+  // Milestone 10: Performance Analytics, Security Intelligence & Executive Reporting
+  getHistoricalPerformance: (params: { environment?: string; scope_type?: string; scope_id?: string; hours?: number } = {}) => {
+    const qs = new URLSearchParams();
+    if (params.environment) qs.set('environment', params.environment);
+    if (params.scope_type) qs.set('scope_type', params.scope_type);
+    if (params.scope_id) qs.set('scope_id', params.scope_id);
+    qs.set('hours', String(params.hours ?? 24));
+    return request<any>(`/analytics/performance/historical?${qs.toString()}`);
+  },
+  getNetworkBottlenecks: (environment = 'SIMULATION', hours = 24) =>
+    request<any>(`/analytics/performance/bottlenecks?environment=${encodeURIComponent(environment)}&hours=${hours}`),
+  getCapacityPlanning: (environment = 'SIMULATION', hours = 24, horizonMinutes = 120) =>
+    request<any>(`/analytics/performance/capacity-planning?environment=${encodeURIComponent(environment)}&hours=${hours}&horizon_minutes=${horizonMinutes}`),
+  getSecurityAnalyticsSummary: (environment = 'SIMULATION', hours = 24) =>
+    request<any>(`/analytics/security/summary?environment=${encodeURIComponent(environment)}&hours=${hours}`),
+  getIncidentIntelligence: (environment = 'SIMULATION', hours = 168) =>
+    request<any>(`/analytics/incidents/intelligence?environment=${encodeURIComponent(environment)}&hours=${hours}`),
+  getRiskAssessment: (environment = 'SIMULATION') =>
+    request<any>(`/analytics/risk/assessment?environment=${encodeURIComponent(environment)}`),
+  getCorrelationInsights: (environment = 'SIMULATION', hours = 24) =>
+    request<any>(`/analytics/correlation/insights?environment=${encodeURIComponent(environment)}&hours=${hours}`),
+
+  getExecutiveDashboard: (environment = 'SIMULATION') =>
+    request<any>(`/reports/executive/dashboard?environment=${encodeURIComponent(environment)}`),
+  getReportCatalog: () => request<any[]>('/reports/catalog'),
+  getReportHistory: (environment = 'SIMULATION') =>
+    request<any[]>(`/reports/history?environment=${encodeURIComponent(environment)}`),
+  getReportSchedules: () => request<any[]>('/reports/schedules'),
+  createReportSchedule: (payload: any) =>
+    request<any>('/reports/schedules', { method: 'POST', body: JSON.stringify(payload) }),
+  runReportSchedule: (scheduleId: string) =>
+    request<any>(`/reports/schedules/${scheduleId}/run`, { method: 'POST' }),
+  generateReportJson: (payload: { report_type: string; environment: string; hours: number; export_format: string }) =>
+    request<any>('/reports/generate', { method: 'POST', body: JSON.stringify(payload) }),
 };

@@ -33,6 +33,11 @@ from app.models.base import (
     CredentialVault,
     DeviceConnectionProfile,
     VirtualLabServer,
+    ComplianceResult,
+    ChangeRequest,
+    ChangeAuditTrail,
+    ScheduledReport,
+    GeneratedReport,
     generate_uuid
 )
 
@@ -71,5 +76,10 @@ __all__ = [
     "CredentialVault",
     "DeviceConnectionProfile",
     "VirtualLabServer",
+    "ComplianceResult",
+    "ChangeRequest",
+    "ChangeAuditTrail",
+    "ScheduledReport",
+    "GeneratedReport",
     "generate_uuid"
 ]

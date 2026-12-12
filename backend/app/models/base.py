@@ -267,8 +267,16 @@ class ConfigSnapshot(Base):
     id = Column(String(36), primary_key=True, default=generate_uuid)
     device_id = Column(String(36), ForeignKey("devices.id"), nullable=False, index=True)
     config_type = Column(String(30), default="running-config")  # running-config, startup-config, baseline
+    version_number = Column(Integer, default=1)
+    previous_version_id = Column(String(36), nullable=True)
     content = Column(Text, nullable=False)
+    redacted_content = Column(Text, nullable=True)
     content_hash = Column(String(64), nullable=False)
+    source_environment = Column(String(20), default="SIMULATION", index=True)  # SIMULATION, LAB, PRODUCTION
+    collection_method = Column(String(30), default="SIMULATION")
+    collection_status = Column(String(20), default="SUCCESS")
+    created_by = Column(String(50), default="system")
+    is_approved_baseline = Column(Boolean, default=False)
     created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
 
     device = relationship("Device", back_populates="snapshots")
@@ -280,10 +288,12 @@ class ConfigDrift(Base):
     device_id = Column(String(36), ForeignKey("devices.id"), nullable=False, index=True)
     baseline_id = Column(String(36), ForeignKey("config_snapshots.id"), nullable=True)
     current_id = Column(String(36), ForeignKey("config_snapshots.id"), nullable=True)
+    source_environment = Column(String(20), default="SIMULATION", index=True)
+    diff_hash = Column(String(64), nullable=True, index=True)
     drift_detected = Column(Boolean, default=False)
     diff_text = Column(Text, nullable=True)
     drift_details = Column(JSON, default=dict)
-    severity = Column(String(20), default="low")
+    severity = Column(String(20), default="low")  # LOW, MEDIUM, HIGH, CRITICAL
     detected_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
     status = Column(String(20), default="unresolved")  # unresolved, acknowledged, remediated
 
@@ -660,3 +670,123 @@ class VirtualLabServer(Base):
     discovered_summary = Column(JSON, default=dict)
     created_by = Column(String(50), nullable=False)
     created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
+
+
+class ComplianceResult(Base):
+    """Rule-based network configuration compliance evaluation record."""
+    __tablename__ = "compliance_results"
+
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    rule_id = Column(String(40), nullable=False, index=True)
+    category = Column(String(60), nullable=False)
+    title = Column(String(200), nullable=False)
+    device_id = Column(String(36), ForeignKey("devices.id"), nullable=False, index=True)
+    status = Column(String(20), nullable=False, index=True)  # COMPLIANT, NON_COMPLIANT, WARNING, UNKNOWN, NOT_SUPPORTED
+    severity = Column(String(20), nullable=False, default="MEDIUM")
+    evidence = Column(Text, nullable=False)
+    config_version = Column(Integer, nullable=True)
+    snapshot_id = Column(String(36), ForeignKey("config_snapshots.id"), nullable=True)
+    source_environment = Column(String(20), nullable=False, default="SIMULATION", index=True)
+    recommended_action = Column(Text, nullable=False)
+    evaluated_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), index=True)
+
+
+class ChangeRequest(Base):
+    """Enterprise Network Change Management request with approval binding & lifecycle."""
+    __tablename__ = "change_requests"
+
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    change_number = Column(String(30), unique=True, nullable=False, index=True)
+    title = Column(String(255), nullable=False)
+    description = Column(Text, nullable=False)
+    requested_by = Column(String(50), nullable=False, index=True)
+    device_id = Column(String(36), ForeignKey("devices.id"), nullable=False, index=True)
+    target_environment = Column(String(20), nullable=False, default="SIMULATION", index=True)
+    change_category = Column(String(50), nullable=False)
+    target_interface = Column(String(50), nullable=True)
+    operation = Column(String(64), nullable=False)
+    parameters = Column(JSON, default=dict)
+    proposed_commands = Column(Text, nullable=False)
+    rollback_commands = Column(Text, nullable=False)
+    business_justification = Column(Text, nullable=False)
+    risk_level = Column(String(20), nullable=False, default="low")
+    risk_assessment = Column(JSON, default=dict)
+    impact_analysis = Column(JSON, default=dict)
+    rollback_plan = Column(Text, nullable=False)
+    scheduled_window_start = Column(DateTime, nullable=True)
+    scheduled_window_end = Column(DateTime, nullable=True)
+    state = Column(String(30), nullable=False, default="DRAFT", index=True)
+    approved_by = Column(String(50), nullable=True)
+    approved_at = Column(DateTime, nullable=True)
+    rejected_by = Column(String(50), nullable=True)
+    rejection_reason = Column(Text, nullable=True)
+    approval_digest = Column(String(64), nullable=True)
+    config_revision = Column(String(64), nullable=True)
+    precheck_results = Column(JSON, default=dict)
+    postcheck_results = Column(JSON, default=dict)
+    remediation_proposal_id = Column(String(36), ForeignKey("remediations.id"), nullable=True)
+    execution_log = Column(Text, nullable=True)
+    rollback_log = Column(Text, nullable=True)
+    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), index=True)
+    updated_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
+
+
+class ChangeAuditTrail(Base):
+    """Immutable-style audit trail for every ChangeRequest state transition and action."""
+    __tablename__ = "change_audit_trail"
+
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    change_request_id = Column(String(36), ForeignKey("change_requests.id"), nullable=False, index=True)
+    actor = Column(String(50), nullable=False)
+    action = Column(String(60), nullable=False)
+    previous_state = Column(String(30), nullable=True)
+    new_state = Column(String(30), nullable=True)
+    evidence = Column(JSON, default=dict)
+    timestamp = Column(DateTime, default=lambda: datetime.now(timezone.utc), index=True)
+
+
+class ScheduledReport(Base):
+    """Configurable automated executive/operational report schedule."""
+    __tablename__ = "scheduled_reports"
+
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    name = Column(String(120), nullable=False)
+    report_type = Column(String(50), nullable=False)
+    export_format = Column(String(10), nullable=False, default="PDF")  # PDF, CSV, JSON, XLSX
+    schedule_frequency = Column(String(20), nullable=False, default="DAILY")  # DAILY, WEEKLY, MONTHLY, CUSTOM
+    interval_hours = Column(Integer, nullable=False, default=24)
+    environment = Column(String(20), nullable=False, default="SIMULATION", index=True)
+    created_by = Column(String(50), nullable=False, index=True)
+    is_active = Column(Boolean, nullable=False, default=True)
+    max_retries = Column(Integer, nullable=False, default=3)
+    retry_count = Column(Integer, nullable=False, default=0)
+    retention_days = Column(Integer, nullable=False, default=30)
+    next_run_at = Column(DateTime, nullable=True, index=True)
+    last_run_at = Column(DateTime, nullable=True)
+    last_status = Column(String(20), nullable=False, default="PENDING")  # PENDING, SUCCESS, FAILED
+    last_error = Column(String(255), nullable=True)
+    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
+
+
+class GeneratedReport(Base):
+    """Metadata & integrity record for generated reports."""
+    __tablename__ = "generated_reports"
+
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    report_number = Column(String(40), unique=True, nullable=False, index=True)
+    scheduled_report_id = Column(String(36), ForeignKey("scheduled_reports.id"), nullable=True, index=True)
+    report_type = Column(String(50), nullable=False, index=True)
+    title = Column(String(200), nullable=False)
+    export_format = Column(String(10), nullable=False, default="JSON")
+    environment = Column(String(20), nullable=False, default="SIMULATION", index=True)
+    period_start = Column(DateTime, nullable=False)
+    period_end = Column(DateTime, nullable=False)
+    data_sources = Column(JSON, default=list)
+    included_metrics = Column(JSON, default=list)
+    excluded_data = Column(JSON, default=list)
+    generation_status = Column(String(20), nullable=False, default="SUCCESS")
+    retry_attempt = Column(Integer, nullable=False, default=0)
+    error_message = Column(String(255), nullable=True)
+    row_count = Column(Integer, nullable=False, default=0)
+    generated_by = Column(String(50), nullable=False, index=True)
+    generated_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), index=True)

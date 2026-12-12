@@ -41,9 +41,11 @@ class TelemetryScheduler:
                         try:
                             from app.services.incident_lifecycle import IncidentLifecycleService
                             from app.services.real_device_telemetry import RealDeviceTelemetryService
+                            from app.services.executive_reporting import ExecutiveReportingService
                             res = TelemetryEngine.collect_once(db)
                             RealDeviceTelemetryService.poll_all_approved(db)
                             IncidentLifecycleService.evaluate_escalations(db)
+                            ExecutiveReportingService.evaluate_due_schedules(db)
                             return res
                         finally:
                             db.close()

@@ -25,6 +25,12 @@ import { FaultSimulationPage } from './pages/FaultSimulationPage';
 import { ServicesSlaPage } from './pages/ServicesSlaPage';
 import { SecurityOperationsPage } from './pages/SecurityOperationsPage';
 import { NetworkIntegrationPage } from './pages/NetworkIntegrationPage';
+import { CompliancePage } from './pages/CompliancePage';
+import { ChangeManagementPage } from './pages/ChangeManagementPage';
+import { EnterpriseArchitecturePage } from './pages/EnterpriseArchitecturePage';
+import { ScenarioCenterPage } from './pages/ScenarioCenterPage';
+import { SecurityIntelligencePage } from './pages/SecurityIntelligencePage';
+import { ExecutiveReportingPage } from './pages/ExecutiveReportingPage';
 
 // Protected route: redirect to landing if not authenticated
 const PrivateRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -87,8 +93,14 @@ export const App: React.FC = () => {
           <Route path="diagnostics" element={<RcaPage />} />
           <Route path="simulator" element={<DigitalTwinPage />} />
           <Route path="remediation" element={<RemediationPage />} />
+          <Route path="compliance" element={<CompliancePage />} />
+          <Route path="changes" element={<ChangeManagementPage />} />
+          <Route path="enterprise" element={<EnterpriseArchitecturePage />} />
+          <Route path="scenarios" element={<ScenarioCenterPage />} />
           <Route path="training" element={<TrainingLabPage />} />
           <Route path="analytics" element={<AnalyticsPage />} />
+          <Route path="security-intel" element={<SecurityIntelligencePage />} />
+          <Route path="executive-reports" element={<ExecutiveReportingPage />} />
           <Route path="audit" element={<AuditLogsPage />} />
           <Route path="settings" element={<SettingsPage />} />
         </Route>

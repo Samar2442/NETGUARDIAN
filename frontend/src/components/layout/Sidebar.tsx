@@ -26,7 +26,11 @@ import {
   ChevronDown,
   ChevronRight,
   Shield,
-  Zap,
+  FileCheck,
+  GitPullRequest,
+  Globe,
+  Clapperboard,
+  FileBarChart,
 } from 'lucide-react';
 
 interface NavItem {
@@ -49,6 +53,7 @@ const navGroups: NavGroup[] = [
     defaultOpen: true,
     items: [
       { name: 'Dashboard', path: '/', icon: LayoutDashboard },
+      { name: 'Executive Reports', path: '/executive-reports', icon: FileBarChart },
       { name: 'Campus Inventory', path: '/campus-inventory', icon: Users },
       { name: 'Analytics', path: '/analytics', icon: LineChart },
     ],
@@ -59,6 +64,8 @@ const navGroups: NavGroup[] = [
     defaultOpen: true,
     items: [
       { name: 'Network Topology', path: '/topology', icon: Network },
+      { name: 'Enterprise Arch', path: '/enterprise', icon: Globe },
+      { name: 'Scenario Center', path: '/scenarios', icon: Clapperboard },
       { name: 'Devices', path: '/devices', icon: Server },
       { name: 'Interfaces', path: '/interfaces', icon: Cpu },
       { name: 'VLAN Management', path: '/vlans', icon: Layers },
@@ -84,6 +91,8 @@ const navGroups: NavGroup[] = [
       { name: 'Root-Cause Analysis', path: '/diagnostics', icon: SearchCode },
       { name: 'Digital Twin', path: '/simulator', icon: Box },
       { name: 'Remediation', path: '/remediation', icon: Wrench },
+      { name: 'Config Compliance', path: '/compliance', icon: FileCheck },
+      { name: 'Change Management', path: '/changes', icon: GitPullRequest },
     ],
   },
   {
@@ -92,6 +101,7 @@ const navGroups: NavGroup[] = [
     defaultOpen: false,
     items: [
       { name: 'Security Ops', path: '/security', icon: ShieldAlert },
+      { name: 'Security Intel', path: '/security-intel', icon: ShieldCheck },
     ],
   },
   {

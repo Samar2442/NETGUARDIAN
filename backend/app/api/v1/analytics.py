@@ -5,6 +5,8 @@ from app.core.dependencies import require_viewer
 from app.database.session import get_db
 from app.models import User
 from app.services.predictive_analytics import PredictiveAnalyticsService
+from app.services.performance_analytics import PerformanceAnalyticsService
+from app.services.security_incident_analytics import SecurityIncidentAnalyticsService
 
 router = APIRouter(prefix="/analytics", tags=["Predictive Analytics"])
 
@@ -101,3 +103,86 @@ def get_historical_trends(
     return PredictiveAnalyticsService.get_historical_trends(
         db, entity_type=entity_type, entity_id=entity_id, hours=hours, limit=limit
     )
+
+
+# --- Milestone 10: Advanced Performance, Bottlenecks, Security & Incident Intelligence ---
+
+@router.get("/performance/historical")
+def get_historical_performance(
+    environment: str = Query(default="SIMULATION"),
+    scope_type: str = Query(default="enterprise"),
+    scope_id: Optional[str] = Query(default=None),
+    hours: int = Query(default=24, ge=1, le=720),
+    start_date: Optional[str] = Query(default=None),
+    end_date: Optional[str] = Query(default=None),
+    current_user: User = Depends(require_viewer),
+    db: Session = Depends(get_db),
+) -> Dict[str, Any]:
+    from datetime import datetime
+    s_dt = datetime.fromisoformat(start_date) if start_date else None
+    e_dt = datetime.fromisoformat(end_date) if end_date else None
+    return PerformanceAnalyticsService.get_historical_performance(
+        db, environment=environment, scope_type=scope_type, scope_id=scope_id, hours=hours, start_date=s_dt, end_date=e_dt
+    )
+
+
+@router.get("/performance/bottlenecks")
+def get_network_bottlenecks(
+    environment: str = Query(default="SIMULATION"),
+    hours: int = Query(default=24, ge=1, le=720),
+    current_user: User = Depends(require_viewer),
+    db: Session = Depends(get_db),
+) -> Dict[str, Any]:
+    return PerformanceAnalyticsService.detect_bottlenecks(db, environment=environment, hours=hours)
+
+
+@router.get("/performance/capacity-planning")
+def get_capacity_planning(
+    environment: str = Query(default="SIMULATION"),
+    hours: int = Query(default=24, ge=1, le=720),
+    horizon_minutes: int = Query(default=120, ge=15, le=1440),
+    current_user: User = Depends(require_viewer),
+    db: Session = Depends(get_db),
+) -> Dict[str, Any]:
+    return PerformanceAnalyticsService.get_capacity_planning(
+        db, environment=environment, hours=hours, horizon_minutes=horizon_minutes
+    )
+
+
+@router.get("/security/summary")
+def get_security_analytics_summary(
+    environment: str = Query(default="SIMULATION"),
+    hours: int = Query(default=24, ge=1, le=720),
+    current_user: User = Depends(require_viewer),
+    db: Session = Depends(get_db),
+) -> Dict[str, Any]:
+    return SecurityIncidentAnalyticsService.get_security_analytics(db, environment=environment, hours=hours)
+
+
+@router.get("/incidents/intelligence")
+def get_incident_intelligence(
+    environment: str = Query(default="SIMULATION"),
+    hours: int = Query(default=168, ge=1, le=720),
+    current_user: User = Depends(require_viewer),
+    db: Session = Depends(get_db),
+) -> Dict[str, Any]:
+    return SecurityIncidentAnalyticsService.get_incident_intelligence(db, environment=environment, hours=hours)
+
+
+@router.get("/risk/assessment")
+def get_risk_assessment(
+    environment: str = Query(default="SIMULATION"),
+    current_user: User = Depends(require_viewer),
+    db: Session = Depends(get_db),
+) -> Dict[str, Any]:
+    return SecurityIncidentAnalyticsService.assess_network_risk(db, environment=environment)
+
+
+@router.get("/correlation/insights")
+def get_correlation_insights(
+    environment: str = Query(default="SIMULATION"),
+    hours: int = Query(default=24, ge=1, le=720),
+    current_user: User = Depends(require_viewer),
+    db: Session = Depends(get_db),
+) -> Dict[str, Any]:
+    return SecurityIncidentAnalyticsService.get_correlation_insights(db, environment=environment, hours=hours)

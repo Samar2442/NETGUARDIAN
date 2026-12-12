@@ -3,6 +3,7 @@ import { api } from '../services/api';
 import { HealthOverview } from '../types';
 import { StatCard } from '../components/common/StatCard';
 import { Badge } from '../components/common/Badge';
+import { Network3DCard } from '../components/3d/Network3DCard';
 import {
   LineChart,
   Line,
@@ -23,26 +24,36 @@ export const AnalyticsPage: React.FC = () => {
   const [anomalies, setAnomalies] = useState<any[]>([]);
   const [forecasts, setForecasts] = useState<any[]>([]);
   const [horizon, setHorizon] = useState<number>(60);
+  const [histHours, setHistHours] = useState<number>(24);
+  const [histPerf, setHistPerf] = useState<any | null>(null);
+  const [bottlenecks, setBottlenecks] = useState<any[]>([]);
+  const [devices, setDevices] = useState<any[]>([]);
 
-  const loadAnalytics = (h: number) => {
+  const loadAnalytics = (h: number, winHours = histHours) => {
     Promise.all([
       api.getHealthOverview().catch(() => null),
       api.getMetricsHistory(24).catch(() => []),
-      api.getAnalyticsOverview(24, h).catch(() => null),
-      api.getAnalyticsAnomalies(24, 25).catch(() => ({ anomalies: [] })),
-      api.getCapacityForecast(24, h, 15).catch(() => ({ forecasts: [] })),
-    ]).then(([hl, m, po, an, fc]) => {
+      api.getAnalyticsOverview(winHours, h).catch(() => null),
+      api.getAnalyticsAnomalies(winHours, 25).catch(() => ({ anomalies: [] })),
+      api.getCapacityForecast(winHours, h, 15).catch(() => ({ forecasts: [] })),
+      api.getHistoricalPerformance({ environment: 'SIMULATION', hours: winHours }).catch(() => null),
+      api.getNetworkBottlenecks('SIMULATION', winHours).catch(() => ({ bottlenecks: [] })),
+      api.getDevices().catch(() => []),
+    ]).then(([hl, m, po, an, fc, hp, bn, devs]) => {
       if (hl) setHealth(hl);
       setMetrics(m || []);
       setPredOverview(po);
       setAnomalies(an?.anomalies || []);
       setForecasts(fc?.forecasts || []);
+      setHistPerf(hp);
+      setBottlenecks(bn?.bottlenecks || []);
+      setDevices(devs || []);
     });
   };
 
   useEffect(() => {
-    loadAnalytics(horizon);
-  }, [horizon]);
+    loadAnalytics(horizon, histHours);
+  }, [horizon, histHours]);
 
   return (
     <div className="space-y-6">
@@ -104,6 +115,53 @@ export const AnalyticsPage: React.FC = () => {
       </div>
 
       {/* Anomaly Detection & Capacity Forecasting Panels */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {/* Bottleneck Detection & Historical Percentiles */}
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-5 space-y-3">
+          <div className="flex items-center justify-between">
+            <h3 className="text-xs font-mono uppercase text-slate-500 dark:text-slate-400 font-bold">Historical Percentiles &amp; Jitter</h3>
+            <select value={histHours} onChange={(e) => setHistHours(Number(e.target.value))} className="bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded px-2 py-1 text-xs font-mono text-slate-700 dark:text-slate-200">
+              <option value={1}>1h</option>
+              <option value={6}>6h</option>
+              <option value={24}>24h</option>
+              <option value={168}>7d</option>
+              <option value={720}>30d</option>
+            </select>
+          </div>
+          {histPerf?.status === 'OK' ? (
+            <div className="grid grid-cols-2 gap-2 text-xs font-mono">
+              <div className="p-2.5 rounded bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+                CPU P50 / P95 / P99: <span className="font-bold text-cyan-600 dark:text-cyan-400">{histPerf.metrics?.cpu_usage_pct?.p50}% / {histPerf.metrics?.cpu_usage_pct?.p95}% / {histPerf.metrics?.cpu_usage_pct?.p99}%</span>
+              </div>
+              <div className="p-2.5 rounded bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+                Jitter / Trend: <span className="font-bold text-emerald-600 dark:text-emerald-400">{histPerf.jitter_ms ?? 'N/A'} ms · {histPerf.utilization_trend}</span>
+              </div>
+            </div>
+          ) : (
+            <div className="text-xs font-mono text-slate-500 dark:text-slate-400">{histPerf?.message || 'Insufficient telemetry for selected window.'}</div>
+          )}
+          <div className="text-xs font-mono uppercase text-slate-500 dark:text-slate-400 font-bold pt-2">Detected Bottlenecks ({bottlenecks.length})</div>
+          <div className="space-y-1.5 max-h-36 overflow-y-auto text-xs font-mono">
+            {bottlenecks.slice(0, 8).map((b, i) => (
+              <div key={i} className="p-2 rounded bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 flex justify-between">
+                <span className="text-slate-800 dark:text-slate-200">{b.asset_name} — {b.evidence}</span>
+                <Badge variant={b.severity === 'CRITICAL' || b.severity === 'HIGH' ? 'danger' : 'warning'}>{b.severity}</Badge>
+              </div>
+            ))}
+            {bottlenecks.length === 0 && <div className="text-slate-500 dark:text-slate-400">No bottlenecks detected in window.</div>}
+          </div>
+        </div>
+
+        <Network3DCard
+          title="3D Device Utilization & Bottleneck Map"
+          subtitle="Highlights devices experiencing high CPU, memory, or packet loss"
+          nodes={devices}
+          mode="health"
+          highlightIds={bottlenecks.map((b) => b.asset_id).filter(Boolean)}
+          heightClass="h-64"
+        />
+      </div>
+
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-5">
           <div className="flex items-center justify-between mb-3">
@@ -182,6 +240,53 @@ export const AnalyticsPage: React.FC = () => {
             </div>
           )}
         </div>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {/* Bottleneck Detection & Historical Percentiles */}
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-5 space-y-3">
+          <div className="flex items-center justify-between">
+            <h3 className="text-xs font-mono uppercase text-slate-500 dark:text-slate-400 font-bold">Historical Percentiles &amp; Jitter</h3>
+            <select value={histHours} onChange={(e) => setHistHours(Number(e.target.value))} className="bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded px-2 py-1 text-xs font-mono text-slate-700 dark:text-slate-200">
+              <option value={1}>1h</option>
+              <option value={6}>6h</option>
+              <option value={24}>24h</option>
+              <option value={168}>7d</option>
+              <option value={720}>30d</option>
+            </select>
+          </div>
+          {histPerf?.status === 'OK' ? (
+            <div className="grid grid-cols-2 gap-2 text-xs font-mono">
+              <div className="p-2.5 rounded bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+                CPU P50 / P95 / P99: <span className="font-bold text-cyan-600 dark:text-cyan-400">{histPerf.metrics?.cpu_usage_pct?.p50}% / {histPerf.metrics?.cpu_usage_pct?.p95}% / {histPerf.metrics?.cpu_usage_pct?.p99}%</span>
+              </div>
+              <div className="p-2.5 rounded bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+                Jitter / Trend: <span className="font-bold text-emerald-600 dark:text-emerald-400">{histPerf.jitter_ms ?? 'N/A'} ms · {histPerf.utilization_trend}</span>
+              </div>
+            </div>
+          ) : (
+            <div className="text-xs font-mono text-slate-500 dark:text-slate-400">{histPerf?.message || 'Insufficient telemetry for selected window.'}</div>
+          )}
+          <div className="text-xs font-mono uppercase text-slate-500 dark:text-slate-400 font-bold pt-2">Detected Bottlenecks ({bottlenecks.length})</div>
+          <div className="space-y-1.5 max-h-36 overflow-y-auto text-xs font-mono">
+            {bottlenecks.slice(0, 8).map((b, i) => (
+              <div key={i} className="p-2 rounded bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 flex justify-between">
+                <span className="text-slate-800 dark:text-slate-200">{b.asset_name} — {b.evidence}</span>
+                <Badge variant={b.severity === 'CRITICAL' || b.severity === 'HIGH' ? 'danger' : 'warning'}>{b.severity}</Badge>
+              </div>
+            ))}
+            {bottlenecks.length === 0 && <div className="text-slate-500 dark:text-slate-400">No bottlenecks detected in window.</div>}
+          </div>
+        </div>
+
+        <Network3DCard
+          title="3D Device Utilization & Bottleneck Map"
+          subtitle="Highlights devices experiencing high CPU, memory, or packet loss"
+          nodes={devices}
+          mode="health"
+          highlightIds={bottlenecks.map((b) => b.asset_id).filter(Boolean)}
+          heightClass="h-64"
+        />
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">

@@ -6,11 +6,167 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import Response, StreamingResponse
 from sqlalchemy.orm import Session
 from app.database.session import get_db
-from app.models import CampusService, Device, Incident, User, VLAN
+from app.models import CampusService, Device, GeneratedReport, Incident, ScheduledReport, User, VLAN
 from app.services.service_intelligence import ServiceIntelligenceEngine
-from app.core.dependencies import require_viewer
+from app.services.executive_reporting import ExecutiveReportingService, REPORT_CATALOG
+from app.core.dependencies import require_admin, require_engineer, require_viewer
+from pydantic import BaseModel, Field
 
 router = APIRouter(prefix="/reports", tags=["NOC Reports"])
+
+
+class GenerateReportRequest(BaseModel):
+    report_type: str = Field(..., min_length=1, max_length=50)
+    environment: str = Field(default="SIMULATION")
+    hours: int = Field(default=24, ge=1, le=720)
+    export_format: str = Field(default="JSON")
+
+
+class CreateScheduleRequest(BaseModel):
+    name: str = Field(..., min_length=3, max_length=120)
+    report_type: str = Field(..., min_length=1, max_length=50)
+    export_format: str = Field(default="PDF")
+    schedule_frequency: str = Field(default="DAILY")
+    interval_hours: int = Field(default=24, ge=1, le=720)
+    environment: str = Field(default="SIMULATION")
+    max_retries: int = Field(default=3, ge=1, le=10)
+    retention_days: int = Field(default=30, ge=1, le=365)
+
+
+@router.get("/executive/dashboard")
+def get_executive_dashboard(
+    environment: str = Query(default="SIMULATION"),
+    current_user: User = Depends(require_viewer),
+    db: Session = Depends(get_db),
+) -> Dict[str, Any]:
+    return ExecutiveReportingService.get_executive_dashboard(db, environment=environment)
+
+
+@router.get("/catalog")
+def get_report_catalog(current_user: User = Depends(require_viewer)) -> List[Dict[str, str]]:
+    return REPORT_CATALOG
+
+
+@router.post("/generate")
+def generate_executive_report(
+    payload: GenerateReportRequest,
+    current_user: User = Depends(require_engineer),
+    db: Session = Depends(get_db),
+):
+    try:
+        report_data = ExecutiveReportingService.build_report(
+            db=db,
+            report_type=payload.report_type,
+            environment=payload.environment,
+            hours=payload.hours,
+            actor=current_user.username,
+            export_format=payload.export_format,
+            persist_record=True,
+        )
+        if payload.export_format.upper() == "JSON":
+            return report_data
+        raw_bytes, mime, filename = ExecutiveReportingService.render_export_bytes(report_data)
+        return StreamingResponse(
+            iter([raw_bytes]),
+            media_type=mime,
+            headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+        )
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+@router.get("/history")
+def list_generated_reports(
+    environment: str = Query(default="SIMULATION"),
+    limit: int = Query(default=50, ge=1, le=200),
+    current_user: User = Depends(require_viewer),
+    db: Session = Depends(get_db),
+) -> List[Dict[str, Any]]:
+    rows = (
+        db.query(GeneratedReport)
+        .filter(GeneratedReport.environment == environment.strip().upper())
+        .order_by(GeneratedReport.generated_at.desc())
+        .limit(limit)
+        .all()
+    )
+    return [
+        {
+            "id": r.id,
+            "report_number": r.report_number,
+            "report_type": r.report_type,
+            "title": r.title,
+            "export_format": r.export_format,
+            "environment": r.environment,
+            "generation_status": r.generation_status,
+            "row_count": r.row_count,
+            "generated_by": r.generated_by,
+            "generated_at": r.generated_at.isoformat() if r.generated_at else None,
+        }
+        for r in rows
+    ]
+
+
+@router.get("/schedules")
+def list_report_schedules(
+    current_user: User = Depends(require_viewer),
+    db: Session = Depends(get_db),
+) -> List[Dict[str, Any]]:
+    rows = db.query(ScheduledReport).order_by(ScheduledReport.created_at.desc()).all()
+    return [
+        {
+            "id": s.id,
+            "name": s.name,
+            "report_type": s.report_type,
+            "export_format": s.export_format,
+            "schedule_frequency": s.schedule_frequency,
+            "interval_hours": s.interval_hours,
+            "environment": s.environment,
+            "is_active": s.is_active,
+            "retry_count": s.retry_count,
+            "max_retries": s.max_retries,
+            "last_status": s.last_status,
+            "last_run_at": s.last_run_at.isoformat() if s.last_run_at else None,
+            "next_run_at": s.next_run_at.isoformat() if s.next_run_at else None,
+            "created_by": s.created_by,
+        }
+        for s in rows
+    ]
+
+
+@router.post("/schedules")
+def create_report_schedule(
+    payload: CreateScheduleRequest,
+    current_user: User = Depends(require_engineer),
+    db: Session = Depends(get_db),
+) -> Dict[str, Any]:
+    try:
+        s = ExecutiveReportingService.create_schedule(
+            db=db,
+            name=payload.name,
+            report_type=payload.report_type,
+            export_format=payload.export_format,
+            schedule_frequency=payload.schedule_frequency,
+            interval_hours=payload.interval_hours,
+            environment=payload.environment,
+            actor=current_user.username,
+            max_retries=payload.max_retries,
+            retention_days=payload.retention_days,
+        )
+        return {"id": s.id, "name": s.name, "report_type": s.report_type, "last_status": s.last_status}
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+@router.post("/schedules/{schedule_id}/run")
+def run_report_schedule_now(
+    schedule_id: str,
+    current_user: User = Depends(require_engineer),
+    db: Session = Depends(get_db),
+) -> Dict[str, Any]:
+    sched = db.query(ScheduledReport).filter(ScheduledReport.id == schedule_id).first()
+    if not sched:
+        raise HTTPException(status_code=404, detail="Schedule not found.")
+    return ExecutiveReportingService.execute_schedule(db, sched, actor=current_user.username)
 
 
 def _build_minimal_pdf(title: str, lines: List[str]) -> bytes:

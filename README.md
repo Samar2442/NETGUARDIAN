@@ -1,208 +1,213 @@
+<div align="center">
+
 # NETGUARDIAN
-### Intelligent Network Fault Detection, Root-Cause Analysis, Digital Twin & Explainable Self-Healing Platform
 
-> **Tagline**: *Detect. Understand. Predict. Recover.*  
-> **Institution**: SaturnX Academy — Senior Networking & Cybersecurity Engineering Project
+### Enterprise Network Operations, Security Intelligence, Digital Twin & Controlled Change Management Platform
 
----
+**Detect · Understand · Predict · Recover**
 
-## 1. Executive Summary
+*SaturnX Academy — Enterprise Networking & Cybersecurity Engineering Platform*
 
-NetGuardian is a modular, enterprise-grade network intelligence platform designed around Cisco networking and CCNA principles. Built for Network Operations Centers (NOC), infrastructure administrators, and educational cybersecurity labs, it automates the full incident remediation cycle:
+![Python](https://img.shields.io/badge/Python-3.12%2B-3776AB?logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-0.115%2B-009688?logo=fastapi&logoColor=white)
+![React](https://img.shields.io/badge/React-18.3-61DAFB?logo=react&logoColor=black)
+![TypeScript](https://img.shields.io/badge/TypeScript-5.6-3178C6?logo=typescript&logoColor=white)
+![Three.js](https://img.shields.io/badge/Three.js-React%20Three%20Fiber-000000?logo=threedotjs&logoColor=white)
+![SQLAlchemy](https://img.shields.io/badge/SQLAlchemy-2.0-D71F00)
+![Status](https://img.shields.io/badge/Status-Active%20Simulation%20Platform-0ea5e9)
 
-$$\text{DETECT} \longrightarrow \text{COLLECT EVIDENCE} \longrightarrow \text{CORRELATE} \longrightarrow \text{IDENTIFY ROOT CAUSE} \longrightarrow \text{PREDICT IMPACT} \longrightarrow \text{RECOMMEND FIX} \longrightarrow \text{HUMAN APPROVAL} \longrightarrow \text{CONTROLLED REMEDIATION} \longrightarrow \text{VERIFY RECOVERY} \longrightarrow \text{RESOLVE / ROLLBACK}$$
-
----
-
-## 2. Platform Architecture
-
-NetGuardian implements a 3-layer architecture:
-
-- **Layer 1: Cisco Network Layer**
-  - High-fidelity simulated topology (Cisco ISR 4451 Core Router, Catalyst 3850 L3 Switch, Catalyst 3850 Distribution Switch, Catalyst 2960-X Access Switches, Data Center Servers, and Student Lab Workstations).
-  - Multi-VLAN architecture: VLAN 1 (Management), VLAN 10 (Admin), VLAN 20 (Servers), VLAN 30 (Student Lab), VLAN 99 (Voice/IoT).
-  - Dynamic routing via OSPF and static default routing.
-  - Pluggable adapters: Simulation Adapter, SNMP Traps, and Cisco IOS SSH (Netmiko/Paramiko).
-
-- **Layer 2: NetGuardian Intelligence Layer**
-  - **Discovery Engine**: Dynamic device, interface, and MAC/IP inventory.
-  - **Monitoring Engine**: Periodic ICMP and interface oper/admin polling.
-  - **Correlation Engine**: Clusters multi-symptom alerts into unified incidents across time windows and VLAN boundaries.
-  - **RCA Engine**: Evaluates 12+ evidence-based diagnostic rules with documented confidence weights (never black-box arbitrary AI numbers).
-  - **Evidence Graph Engine**: Synthesizes interactive dependency chains (`Client → VLAN → Switch → Trunk → Root Cause → Gateway`).
-  - **Digital Twin Engine**: In-memory `networkx` graph traversal for What-If simulation decoupled from live hardware.
-  - **Blast-Radius Engine**: Computes isolated endpoints and affected services.
-  - **Health Scoring Engine**: Transparent formula: $\text{Health} = (\text{Avail} \times 0.3) + (\text{Perf} \times 0.2) + (\text{Config} \times 0.2) + (\text{Sec} \times 0.15) + (\text{Redun} \times 0.15)$.
-  - **Remediation & Approval Engine**: Enforces mandatory human approval, pre-change config backups, safe execution, automated verification, and instant rollback.
-  - **Training Lab Engine**: CCNA fault injection and automated troubleshooting grading.
-
-- **Layer 3: Enterprise Web Application Layer**
-  - React 18, TypeScript, Tailwind CSS, React Flow topology canvas, Recharts telemetry curves, and Lucide React icons.
-  - 16 fully functional pages (Overview, Topology, Devices, Interfaces, VLANs, Routing, Monitoring, Incidents, RCA, Digital Twin, Remediation, Training Lab, Analytics, Audit Logs, Settings, Login).
+</div>
 
 ---
 
-## 3. Technology Stack
+## 1. Project Overview
 
-| Layer | Technologies |
+**NETGUARDIAN** is an enterprise-grade Network Operations Center (NOC) and Security Operations platform designed around Cisco campus architecture, approval-gated network automation, and deterministic fault simulation.
+
+### What Problems It Addresses
+- **Disconnected Monitoring & Remediation**: Connects topology, telemetry, event correlation, root-cause analysis (RCA), blast-radius impact, and approval-bound remediation in a single coherent workflow.
+- **Unsafe Network Automation**: Eliminates arbitrary CLI execution by enforcing structured remediation operations, strict allowlisting, cryptographic approval-to-execution digests, per-device execution locks, and automated post-change verification/rollback.
+- **Opaque Alerting**: Uses explainable, evidence-backed diagnostic rules and statistical anomaly detection rather than unverified black-box scores.
+- **Architecture & Failure Visualization**: Provides interactive 3D topology exploration and deterministic 7-stage failure/recovery scenario playback without risking production hardware.
+
+### Who Can Use It
+- Network Operations Center (NOC) Engineers & Administrators
+- Security Operations Center (SOC) Analysts
+- Campus IT Infrastructure Teams
+- Networking & Cybersecurity Students (CCNA / Enterprise Architecture Labs)
+
+---
+
+## 2. Key Capabilities & Implementation Status
+
+| Capability | Status | Environment Classification | Notes |
+|---|---|---|---|
+| **Network Monitoring & Telemetry** | Implemented | `SIMULATION` (Live polling) / `LAB` (SNMPv3/Syslog) | 5s simulated telemetry scheduler; SNMPv3 (`pysnmp`) & Syslog collectors implemented |
+| **Campus Infrastructure (3 Academic VLANs)** | Implemented | `SIMULATION` | 274 seeded devices, 250 student endpoints, 250 students, 16 faculty, 6 IT staff |
+| **Enterprise Hypothetical Topology** | Implemented | `HYPOTHETICAL_SIMULATION` | Multi-layer Core, Distribution, Access, WAN, Branches, Data Center, Security Zones, Cloud |
+| **3D Network & Scenario Engine** | Implemented | `HYPOTHETICAL_SIMULATION` | Lazy-loaded Three.js / React Three Fiber scenes + WebGL 2D SVG fallback |
+| **Incident Management & SLA** | Implemented | `SIMULATION` / `LAB` | 6-state lifecycle, escalations, notes, timeline, 7 campus services & SLA metrics |
+| **Root-Cause Analysis & Digital Twin** | Implemented | `SIMULATION` | Multi-event correlation, confidence scoring, `OBSERVED`/`SIMULATED`/`PREDICTED` states |
+| **Security Operations & Compliance** | Implemented | `SIMULATION` | Rule-based threat detection, posture scoring, evidence vault, config compliance & drift |
+| **Controlled Remediation & Change Mgmt** | Implemented | `SIMULATION` (`PRODUCTION` disabled) | Structured ops, self-approval block, SHA-256 approval digest, pre/postchecks, rollback |
+| **Cisco SSH / GNS3 / EVE-NG** | Implemented (Offline) | `LAB` (Requires live lab) | Paramiko strict host-key verification, CredentialVault, GNS3/EVE-NG API connectors |
+
+---
+
+## 3. Platform Architecture
+
+```mermaid
+flowchart LR
+    FE["React 18 + TypeScript + Vite<br/>(3D Three.js / ReactFlow / Dark & Light UI)"] --> API["FastAPI REST + WebSocket API<br/>(/api/v1/* & /ws)"]
+    API --> AUTH["JWT Auth + Authoritative RBAC<br/>+ Rate Limiting + Security Headers"]
+    AUTH --> INTEL["Intelligence Engines<br/>(Correlation, RCA, Analytics, SecOps)"]
+    AUTH --> MON["Telemetry & Monitoring<br/>(Simulated Engine, SNMPv3, Syslog)"]
+    AUTH --> INC["Incident & SLA Engine<br/>(Lifecycle, Escalations, Services)"]
+    AUTH --> TWIN["Digital Twin & 3D Scenarios<br/>(Blast Radius, Enterprise Sim)"]
+    AUTH --> CHG["Change & Remediation Engine<br/>(Allowlist, Approval Digest, Rollback)"]
+    INTEL & MON & INC & TWIN & CHG --> DB[("SQLite / PostgreSQL<br/>(SQLAlchemy ORM + AuditLog)")]
+    CHG --> EXT["External Integrations (Read-Only / Lab)<br/>Cisco SSH · SNMPv3 · GNS3 · EVE-NG"]
+```
+
+---
+
+## 4. Advanced Network Architecture
+
+NETGUARDIAN maintains **two strictly isolated simulation environments**:
+1. **Seeded Campus Environment (`SIMULATION`)**: 3 academic VLANs (`10` CSE, `20` IT, `30` ECE), 250 synthetic student endpoints, 250 student records, 16 faculty, 6 IT staff, and 274 topology assets.
+2. **Hypothetical Enterprise Environment (`HYPOTHETICAL_SIMULATION`)**:
+   - **Core Layer**: Dual redundant L3 core switches (`ENT-CORE-SW-01` / `ENT-CORE-SW-02`) with conceptual HSRP and 40G LACP EtherChannel.
+   - **Distribution Layer**: 7 building distribution switches (CSE, IT, ECE, Admin, Library, Research, Data Center) dual-homed to both cores.
+   - **Access Layer**: Building access switches, wireless APs, endpoints, IP phones, printers, cameras, IoT sensors, and lab equipment.
+   - **WAN & Branches**: Dual-ISP edge routers (`ENT-EDGE-RTR-01/02`), conceptual eBGP, and 2 branch offices connected via Site-to-Site IPsec VPN.
+   - **Data Center**: Redundant aggregation (`ENT-DC-AGG-01/02`), compute, database, app, DNS, DHCP, NMS, backup, SAN storage, and hypervisor nodes.
+   - **Security Zones**: `EXTERNAL`, `DMZ`, `INTERNAL`, `MANAGEMENT`, `SERVER`, `GUEST`, `IOT`, `SECURITY_MONITORING` with HA Firewall pair, IDS/IPS, NAC, VPN Gateway, and SIEM.
+   - **Hybrid Cloud (Conceptual)**: Public/Private Cloud VPCs and Cloud App/DB services via Cloud Direct/VPN.
+   - **12 Non-Overlapping VLANs**: Preserves VLANs `10`, `20`, `30` and adds Management (`100`), Servers (`110`), Storage (`120`), Admin (`130`), Guest Wi-Fi (`140`), IoT (`150`), Voice (`160`), SecOps (`170`), and DMZ (`180`).
+
+---
+
+## 5. 3D Simulation & Scenario Engine
+
+- **Interactive Multi-Layer 3D Topology**: Built with `@react-three/fiber` and `@react-three/drei`, featuring zoom, pan, rotate, layer filtering, device inspection, camera reset, and fullscreen presentation mode.
+- **Conceptual Packet Flow Animation**: Visualizes simulated traffic paths between any two enterprise nodes, highlighting intermediate hops, security zones crossed, and firewall inspection boundaries *(conceptual simulation, not live packet capture)*.
+- **21 Deterministic 7-Stage Failure Scenarios**: Covers Core failure, ISP outage/failover, Firewall HA failover, Distribution/Access/Link failures, Congestion, Packet Loss, High CPU, DHCP/DNS/DB/App outages, Rogue DHCP, VLAN/Trunk misconfiguration, Suspicious Management Access, DDoS spike, and Hybrid Cloud failure.
+- **Performance & Accessibility**: All 3D scenes are lazy-loaded, honor `prefers-reduced-motion`, and provide an automatic 2D SVG fallback when WebGL is unavailable.
+
+---
+
+## 6. Technology Stack
+
+| Layer | Technologies (from `package.json` & `requirements.txt`) |
 |---|---|
-| **Frontend** | React 18, TypeScript, Vite, Tailwind CSS, React Flow (@xyflow/react), Recharts, Zustand, TanStack Query, Lucide React |
-| **Backend** | Python 3.12+, FastAPI, SQLAlchemy, Alembic, Pydantic v2, Uvicorn, NetworkX, WebSockets, Bcrypt, PyJWT |
-| **Database** | PostgreSQL (Production Docker) & SQLite (Zero-friction local development) |
-| **Networking** | Cisco IOS CLI, 802.1Q IEEE VLAN Trunking, OSPFv2, ICMP, SNMP, Syslog |
-| **Deployment**| Docker, Docker Compose |
+| **Frontend** | React 18.3, TypeScript 5.6, Vite 5.4, Tailwind CSS 3.4, Zustand 5, TanStack Query 5, React Router 6, Lucide React |
+| **3D & Visualization** | Three.js, `@react-three/fiber` v8, `@react-three/drei` v9, `@xyflow/react` 12, Recharts 2.13 |
+| **Backend** | Python 3.12+, FastAPI 0.115+, Uvicorn, Pydantic v2, SQLAlchemy 2.0, Alembic, NetworkX, APScheduler |
+| **Database** | SQLite (local development & testing) / PostgreSQL (via `docker-compose.yml`) |
+| **Network Integration** | Paramiko 3.5+ (Cisco SSH), PySNMP 7.1+ (SNMPv3), Syslog UDP/API, GNS3 & EVE-NG REST connectors |
+| **Security** | PyJWT, Passlib + Bcrypt, Cryptography (Fernet CredentialVault), Security Headers Middleware, Rate Limiter |
 
 ---
 
-## 4. Quick Start (Local Run Without Docker)
+## 7. Project Structure
 
-### Prerequisites
-- Python 3.12+
-- Node.js 18+ and npm
-
-### 1. Backend Setup
-```powershell
-# Navigate to backend and create virtual environment
-cd d:\NETGUARDIAN\backend
-python -m venv venv
-.\venv\Scripts\activate
-
-# Install dependencies
-pip install -r requirements.txt
-
-# Initialize database and seed baseline Cisco network
-python -m app.database.seed
-
-# Run backend API server
-uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
-```
-The FastAPI backend will be available at `http://127.0.0.1:8000` with Swagger UI at `http://127.0.0.1:8000/docs`.
-
-### 2. Frontend Setup
-```powershell
-# Open a new terminal and navigate to frontend
-cd d:\NETGUARDIAN\frontend
-
-# Install packages
-npm install
-
-# Start Vite development server
-npm run dev
-```
-Open your browser at `http://localhost:5173`.
-
-### 3. Default Credentials
-- **Administrator**: `admin` / `NetGuardianAdmin2026!`
-- **Network Engineer**: `neteng` / `CiscoEngineer2026!`
-- **Auditor / Viewer**: `auditor` / `ViewerAuditor2026!`
-
----
-
-## 5. Docker Deployment
-
-To launch the full production stack with PostgreSQL:
-```bash
-docker-compose up --build -d
-```
-- Frontend UI: `http://localhost:5173`
-- Backend API: `http://localhost:8000`
-- API Docs: `http://localhost:8000/docs`
-
----
-
-## 6. Acceptance Criteria: Complete Demonstration Walkthrough
-
-NetGuardian includes an automated end-to-end verification script executing all 19 workflow steps:
-
-```powershell
-$env:PYTHONPATH="backend"
-.\backend\venv\Scripts\python.exe scripts/demo_runner.py
-```
-
-### The 19 Workflow Steps Executed:
-1. **Launch NetGuardian**: System initialized with healthy baseline topology.
-2. **Inspect Topology**: 11 nodes, 10 links rendered with 3-tier hierarchy.
-3. **Verify Baseline State**: `HQ-Access-SW-02` `GigabitEthernet0/1` allows VLAN `1,10,20,30,99`.
-4. **Open Training Lab / Digital Twin**: Select "VLAN 30 Missing from Trunk Port".
-5. **Fault Injection**: Injects defect removing VLAN 30 from `HQ-Access-SW-02` trunk `Gi0/1`.
-6. **Monitoring Detection**: Ingests `%SW_TRUNK-4-VLAN_NOT_ALLOWED` syslog and client ICMP timeouts.
-7. **Event Correlation**: Clusters events across VLAN 30 into incident `INC-20261123-101`.
-8. **Root Cause Analysis**: Evaluates diagnostic rule: **"VLAN 30 missing from HQ-Access-SW-02 trunk port GigabitEthernet0/1."** with **96.0% confidence**.
-9. **Evidence Graph**: Displays causal link: `PC-Student-01 → VLAN 30 → HQ-Access-SW-02 → Gi0/1 Trunk → VLAN Missing → Gateway Unreachable`.
-10. **Digital Twin Simulation**: Computes isolated endpoints (`PC-Student-01`, `PC-Student-02`) and no redundant path.
-11. **Recommendation**: Proposes exact Cisco command:
-    ```cisco
-    interface GigabitEthernet0/1
-     switchport trunk allowed vlan add 30
-    ```
-12. **Risk Assessment**: Classifies risk as `LOW (INTERFACE CONFIG ONLY)` with rollback plan.
-13. **Human Approval**: Administrator clicks "Approve Remediation".
-14. **Controlled Execution**: Takes configuration snapshot and applies commands.
-15. **Verification Engine**: Confirms VLAN 30 in allowed list, pings default gateway (5/5 received, 0% loss), and verifies ARP.
-16. **Connectivity Restored**: Workstations in VLAN 30 recover network access.
-17. **Health Score Recalculated**: Network health score restores from degraded to `95.2/100`.
-18. **Incident Resolved**: Incident status changes to `RESOLVED` with resolution timestamp.
-19. **Immutable Audit Trail**: Operation logged in audit registry.
-
----
-
-## 7. Automated Testing Suite
-
-NetGuardian includes automated tests covering authentication, RBAC, correlation, RCA, Digital Twin, blast-radius, and remediation:
-
-```powershell
-$env:PYTHONPATH="backend"
-$env:TESTING="true"
-.\backend\venv\Scripts\pytest.exe backend/tests -v
-```
-**Test Results**: `13 passed, 100% pass rate`.
-
----
-
-## 8. Repository Structure
-
-```
-netguardian/
+```text
+D:\NETGUARDIAN\
 ├── backend/
 │   ├── app/
-│   │   ├── api/v1/         # FastAPI REST routes (auth, devices, topology, rca, etc.)
-│   │   ├── core/           # Security, password hashing, JWT, app configuration
-│   │   ├── models/         # SQLAlchemy ORM models (devices, vlans, incidents, etc.)
-│   │   ├── schemas/        # Pydantic v2 validation models
-│   │   ├── engines/        # 17 intelligence engines (rca, digital twin, remediation, etc.)
-│   │   ├── database/       # Database session and Cisco topology seed script
-│   │   ├── websocket/      # Bi-directional WebSocket telemetry broadcaster
-│   │   └── main.py         # Application entry point and lifespan
-│   ├── tests/              # Automated unit and integration tests
-│   ├── requirements.txt    # Python dependencies
-│   ├── alembic.ini         # Database migration configuration
-│   └── Dockerfile          # Backend Dockerfile
+│   │   ├── api/v1/              # Versioned FastAPI routers (auth, devices, config, changes, enterprise, ...)
+│   │   ├── core/                # Config, JWT/password security, RBAC dependencies, rate limiter
+│   │   ├── database/            # Session, seeders, idempotent SQLite migrations
+│   │   ├── engines/             # BlastRadius, Correlation, RCA, DigitalTwin, Drift, Remediation, Rollback, Verification
+│   │   ├── middleware/          # HTTP security headers
+│   │   ├── models/              # SQLAlchemy ORM models (base.py, __init__.py)
+│   │   ├── schemas/             # Pydantic request/response schemas
+│   │   ├── services/            # ConfigManagement, Compliance, ChangeManagement, EnterpriseTopology, ScenarioEngine, Telemetry, SecOps, Integrations
+│   │   └── main.py              # FastAPI application entrypoint
+│   ├── tests/                   # Pytest unit, security, integration, and API test suites
+│   └── requirements.txt
 ├── frontend/
 │   ├── src/
-│   │   ├── components/     # Layout, React Flow Cisco nodes, Evidence Graph, StatCards
-│   │   ├── pages/          # 16 complete UI pages
-│   │   ├── services/       # Typed API client
-│   │   ├── store/          # Zustand global state (auth, RBAC, telemetry)
-│   │   ├── types/          # TypeScript domain models
-│   │   ├── App.tsx         # Routing configuration
-│   │   └── main.tsx        # React root entry point
-│   ├── package.json        # NPM dependencies
-│   ├── vite.config.ts      # Vite configuration & API proxy
-│   └── Dockerfile          # Frontend production Dockerfile
+│   │   ├── components/          # 3D scenes, design-system, layout (Navbar, Sidebar), topology nodes
+│   │   ├── context/             # ThemeContext (dark/light/system)
+│   │   ├── hooks/               # use3D (WebGL & reduced-motion detection)
+│   │   ├── pages/               # 24 React pages including Landing, Compliance, ChangeMgmt, Enterprise, Scenarios
+│   │   ├── services/            # Typed API client (api.ts)
+│   │   └── store/               # Zustand auth/environment state
+│   └── package.json
+├── docs/                        # Architecture, Topology, 3D, Scenarios, Security, Installation, API Reference
 ├── scripts/
-│   └── demo_runner.py      # Automated 19-step acceptance criteria demo
-├── docs/
-│   ├── ARCHITECTURE.md     # Detailed technical architecture specification
-│   ├── DIAGNOSTIC_RULES.md # Documented diagnostic rules and confidence formulas
-│   └── API_DOCUMENTATION.md# Complete REST API reference
-├── network-lab/            # Cisco topology diagrams and VLAN directory
-├── docker-compose.yml      # Multi-container production deployment
-└── README.md               # Project documentation
+│   └── demo_runner.py           # 19-step end-to-end acceptance workflow runner
+├── .env.example
+├── docker-compose.yml
+└── README.md
 ```
 
 ---
 
-## 9. License & Credits
+## 8. Installation & Setup (Windows PowerShell)
 
-Developed for **SaturnX Academy** as a Senior Network Operations, Digital Twin, and Cybersecurity Platform.  
-Built with integrity: strict separation of simulated lab telemetry from physical Cisco hardware, mathematical confidence calculations, and human-in-the-loop remediation safety.
+See [`docs/INSTALLATION.md`](docs/INSTALLATION.md) for full details.
+
+```powershell
+# 1. Backend setup
+cd D:\NETGUARDIAN\backend
+python -m venv venv
+.\venv\Scripts\activate
+pip install -r requirements.txt
+
+# 2. Seed database & start API
+$env:PYTHONPATH = "D:\NETGUARDIAN\backend"
+python -m app.database.seed
+uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
+
+# 3. Frontend setup (new terminal)
+cd D:\NETGUARDIAN\frontend
+npm install
+npm run dev
+```
+
+Or via Docker Compose:
+```powershell
+docker-compose up --build -d
+```
+
+---
+
+## 9. Environment Configuration
+
+Copy `.env.example` to `.env` and configure values securely. **Never commit real secrets or passwords.**
+Key variables include `ENVIRONMENT` (`DEV`/`PROD`), `SECRET_KEY`, `INTEGRATION_ENCRYPTION_KEY`, `ADMIN_PASSWORD`, `ENGINEER_PASSWORD`, `VIEWER_PASSWORD`, `BACKEND_CORS_ORIGINS`, `ALLOW_REAL_SSH`, and `PRODUCTION_EXECUTION_ENABLED` (disabled by default).
+
+---
+
+## 10. API Documentation & Testing
+
+Interactive OpenAPI / Swagger documentation is available at `http://127.0.0.1:8000/docs` when the backend is running. See [`docs/API_REFERENCE.md`](docs/API_REFERENCE.md).
+
+```powershell
+# Run full backend test suite
+$env:PYTHONPATH = "backend"; $env:TESTING = "true"
+.\backend\venv\Scripts\python.exe -m pytest -v backend/tests
+
+# Run 19-step end-to-end demo runner
+$env:PYTHONPATH = "backend"; $env:TESTING = "true"
+.\backend\venv\Scripts\python.exe scripts/demo_runner.py
+
+# Frontend TypeScript check & production build
+cd D:\NETGUARDIAN\frontend
+npx tsc --noEmit
+npm run build
+```
+
+---
+
+## 11. Security Model, Roadmap & Limitations
+
+- **Security Model** ([`docs/SECURITY_MODEL.md`](docs/SECURITY_MODEL.md)): Authoritative DB-backed RBAC (`admin`, `network_engineer`, `viewer`), Fernet-encrypted `CredentialVault`, strict SSH host-key fingerprint verification, allowlisted remediation commands, SHA-256 approval digests, self-approval prevention, and immutable-style audit logging.
+- **Limitations**:
+  - Live Cisco SSH, SNMPv3 polling, and GNS3/EVE-NG synchronization are implemented in code and tested with mocks, but **require live lab hardware/servers for physical validation**.
+  - NETCONF/RESTCONF capabilities are reported as unsupported unless explicitly available on target devices.
+  - `PRODUCTION` change/remediation execution is disabled by default.
+  - Simulated telemetry, conceptual packet flows, and hypothetical routing concepts (OSPF/BGP/HSRP) do not execute real routing protocols on hardware.
+- **License**: No `LICENSE` file is currently present in the repository. Contact the SaturnX Academy project maintainers regarding usage and distribution rights.

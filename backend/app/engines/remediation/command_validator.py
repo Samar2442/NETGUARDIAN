@@ -565,6 +565,9 @@ class DeviceExecutionLockManager:
                 self._device_locks[device_id] = threading.Lock()
             return self._device_locks[device_id]
 
+    def is_locked(self, device_id: str) -> bool:
+        return self._get_lock(device_id).locked()
+
     @contextmanager
     def acquire(self, device_id: str, timeout: float = 0.0):
         lock = self._get_lock(device_id)
