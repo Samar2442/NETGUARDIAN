@@ -1,9 +1,13 @@
-import React, { useState } from 'react';
+import React, { lazy, Suspense, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAppStore } from '../store/useAppStore';
 import { api } from '../services/api';
 import { ThemeToggle } from '../components/design-system/ThemeToggle';
 import { Lock, User, AlertCircle } from 'lucide-react';
+
+const NetworkMeshBackground = lazy(() =>
+  import('../components/3d/NetworkMeshBackground').then(m => ({ default: m.NetworkMeshBackground }))
+);
 
 export const LoginPage: React.FC = () => {
   const navigate = useNavigate();
@@ -30,11 +34,14 @@ export const LoginPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex flex-col justify-center items-center px-4 relative">
-      <div className="absolute top-4 right-4">
+    <div className="min-h-screen bg-slate-950 flex flex-col justify-center items-center px-4 relative overflow-hidden">
+      <Suspense fallback={null}>
+        <NetworkMeshBackground particleCount={90} maxDistance={135} opacity={0.5} />
+      </Suspense>
+      <div className="absolute top-4 right-4 z-10">
         <ThemeToggle compact />
       </div>
-      <div className="w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-8 shadow-xl dark:shadow-2xl">
+      <div className="relative z-10 w-full max-w-md bg-slate-900/90 backdrop-blur-md border border-slate-800 rounded-xl p-8 shadow-2xl">
         <div className="flex flex-col items-center mb-8">
           <div className="w-12 h-12 rounded-lg bg-cyan-600 flex items-center justify-center text-white font-mono font-bold text-xl shadow-lg shadow-cyan-900/30 mb-3">
             NG

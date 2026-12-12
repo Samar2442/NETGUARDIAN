@@ -34,6 +34,9 @@ import {
 const HeroNetworkScene = lazy(() =>
   import('../components/3d/NetworkScene').then(m => ({ default: m.HeroNetworkScene }))
 );
+const NetworkMeshBackground = lazy(() =>
+  import('../components/3d/NetworkMeshBackground').then(m => ({ default: m.NetworkMeshBackground }))
+);
 
 // Inline 2D fallback (no lazy needed — it's just SVG)
 const Network2DFallback: React.FC = () => {
@@ -124,9 +127,15 @@ const HeroSection: React.FC = () => {
   const reducedMotion = useReducedMotion();
 
   return (
-    <section className="relative min-h-screen pt-16 overflow-hidden bg-white dark:bg-slate-950">
+    <section className="relative min-h-screen pt-16 overflow-hidden bg-slate-950">
+      {/* Three.js BufferGeometry drawRange network mesh background */}
+      {webGLSupported && !reducedMotion && (
+        <Suspense fallback={null}>
+          <NetworkMeshBackground particleCount={110} maxDistance={145} opacity={0.55} />
+        </Suspense>
+      )}
       {/* Background grid */}
-      <div className="absolute inset-0 grid-pattern opacity-60" />
+      <div className="absolute inset-0 grid-pattern opacity-40" />
 
       {/* Radial gradient glow */}
       <div className="absolute top-1/4 left-1/2 -translate-x-1/2 w-[800px] h-[800px] rounded-full bg-gradient-radial from-cyan-500/10 via-blue-500/5 to-transparent pointer-events-none" />
