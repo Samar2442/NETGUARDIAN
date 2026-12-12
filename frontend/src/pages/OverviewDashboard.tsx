@@ -10,11 +10,15 @@ import {
   AlertTriangle,
   Activity,
   ShieldCheck,
+  ShieldAlert,
   Zap,
   ArrowRight,
-  TrendingDown,
   Layers,
   CheckCircle2,
+  Bot,
+  Plug,
+  Wrench,
+  Gauge,
 } from 'lucide-react';
 import {
   LineChart,
@@ -32,24 +36,53 @@ export const OverviewDashboard: React.FC = () => {
   const [metricsHistory, setMetricsHistory] = useState<any[]>([]);
   const [devices, setDevices] = useState<any[]>([]);
   const [links, setLinks] = useState<any[]>([]);
+  const [vlans, setVlans] = useState<any[]>([]);
+  const [servicesSummary, setServicesSummary] = useState<any | null>(null);
+  const [slaOverview, setSlaOverview] = useState<any | null>(null);
+  const [securitySummary, setSecuritySummary] = useState<any | null>(null);
+  const [predictive, setPredictive] = useState<any | null>(null);
+  const [remediations, setRemediations] = useState<any[]>([]);
+  const [integrationReport, setIntegrationReport] = useState<any | null>(null);
+  const [automationCtrl, setAutomationCtrl] = useState<any | null>(null);
+
+  const [envFilter, setEnvFilter] = useState<string>('ALL');
+  const [deptFilter, setDeptFilter] = useState<string>('ALL');
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   const loadData = async () => {
     try {
-      const [h, incs, hist, devs, lks] = await Promise.all([
+      setError(null);
+      const [h, incs, hist, devs, lks, vls, svc, sla, sec, pred, rems, integ, auto] = await Promise.all([
         api.getHealthOverview(),
         api.getIncidents(),
         api.getMetricsHistory(15),
         api.getDevices().catch(() => []),
         api.getLinks().catch(() => []),
+        api.getVlans().catch(() => []),
+        api.getServicesSummary().catch(() => null),
+        api.getSlaOverview().catch(() => null),
+        api.getSecurityAnalyticsSummary('SIMULATION', 24).catch(() => null),
+        api.getPredictiveFailures(24, 120).catch(() => null),
+        api.getRemediations().catch(() => []),
+        api.getIntegrationValidationReport().catch(() => null),
+        api.getAutomationControl().catch(() => null),
       ]);
       setHealth(h);
-      setIncidents(incs);
-      setMetricsHistory(hist);
+      setIncidents(incs || []);
+      setMetricsHistory(hist || []);
       setDevices(devs || []);
       setLinks(lks || []);
-    } catch (e) {
-      console.error(e);
+      setVlans(vls || []);
+      setServicesSummary(svc);
+      setSlaOverview(sla);
+      setSecuritySummary(sec);
+      setPredictive(pred);
+      setRemediations(rems || []);
+      setIntegrationReport(integ);
+      setAutomationCtrl(auto);
+    } catch (e: any) {
+      setError(e?.message || 'Unable to load NOC telemetry.');
     } finally {
       setLoading(false);
     }
@@ -57,150 +90,236 @@ export const OverviewDashboard: React.FC = () => {
 
   useEffect(() => {
     loadData();
-    const interval = setInterval(loadData, 5000);
+    const interval = setInterval(loadData, 10000);
     return () => clearInterval(interval);
   }, []);
 
+  const filteredDevices = devices.filter((d) => {
+    const envOk = envFilter === 'ALL' || (d.environment || 'SIMULATION').toUpperCase() === envFilter;
+    const deptOk = deptFilter === 'ALL' || (d.department || '').toUpperCase() === deptFilter;
+    return envOk && deptOk;
+  });
+
+  const onlineDevices = filteredDevices.filter((d) => d.status === 'online' || d.status === 'up').length;
+  const activeIncidents = incidents.filter((i) => !['RESOLVED', 'CLOSED'].includes((i.status || '').toUpperCase()));
+  const pendingApprovals = remediations.filter((r) => r.status === 'PENDING_APPROVAL');
+  const criticalSec = securitySummary?.severity_distribution?.CRITICAL ?? 0;
+  const predCount = predictive?.count ?? predictive?.predictions?.length ?? 0;
+
   return (
     <div className="space-y-6">
-      {/* Top Banner */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-5">
+      {/* Top Banner & Filters */}
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-5">
         <div>
-          <div className="flex items-center space-x-3">
-            <h1 className="text-xl font-bold text-slate-900 dark:text-white tracking-tight">Operations Overview</h1>
-            <Badge variant="info">DEMO LAB: ACTIVE</Badge>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h1 className="text-xl font-bold text-slate-900 dark:text-white tracking-tight">Enterprise NOC Dashboard</h1>
+            <Badge variant="info">SOURCE: {envFilter === 'ALL' ? 'SIMULATION / LAB' : envFilter}</Badge>
+            <Badge variant={automationCtrl?.emergency_stopped ? 'danger' : automationCtrl?.global_paused ? 'warning' : 'success'}>
+              AUTOMATION: {automationCtrl?.emergency_stopped ? 'STOPPED' : automationCtrl?.global_paused ? 'PAUSED' : 'CONTROLLED'}
+            </Badge>
           </div>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-            Real-time Cisco infrastructure health, active incidents, and automated correlation telemetry.
+            Unified infrastructure health, incidents, security intelligence, predictive warnings, and approval-gated operations.
           </p>
         </div>
-        <div className="flex items-center space-x-3">
-          <Link
-            to="/training"
-            className="px-3.5 py-2 bg-indigo-50 dark:bg-indigo-600/20 hover:bg-indigo-100 dark:hover:bg-indigo-600/30 text-indigo-600 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 rounded text-xs font-semibold font-mono flex items-center space-x-2 transition-colors"
+        <div className="flex flex-wrap items-center gap-2 text-xs font-mono">
+          <select
+            aria-label="Environment filter"
+            value={envFilter}
+            onChange={(e) => setEnvFilter(e.target.value)}
+            className="px-2.5 py-1.5 rounded border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-200"
           >
-            <span>CCNA Fault Injection</span>
-            <ArrowRight className="w-3.5 h-3.5" />
+            <option value="ALL">Env: ALL</option>
+            <option value="SIMULATION">Env: SIMULATION</option>
+            <option value="LAB">Env: LAB</option>
+            <option value="PRODUCTION">Env: PRODUCTION</option>
+          </select>
+          <select
+            aria-label="Department filter"
+            value={deptFilter}
+            onChange={(e) => setDeptFilter(e.target.value)}
+            className="px-2.5 py-1.5 rounded border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-200"
+          >
+            <option value="ALL">Dept: ALL</option>
+            <option value="CSE">Dept: CSE</option>
+            <option value="IT">Dept: IT</option>
+            <option value="ECE">Dept: ECE</option>
+          </select>
+          <Link
+            to="/ai-assistant"
+            className="px-3 py-1.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 rounded flex items-center gap-1.5"
+          >
+            <Bot className="w-3.5 h-3.5 text-cyan-500" />
+            <span>AI Copilot</span>
           </Link>
           <Link
             to="/remediation"
-            className="px-3.5 py-2 bg-cyan-600 hover:bg-cyan-500 text-white rounded text-xs font-semibold flex items-center space-x-2 transition-colors"
+            className="px-3 py-1.5 bg-cyan-600 hover:bg-cyan-500 text-white rounded flex items-center gap-1.5"
           >
-            <span>Remediation Hub</span>
+            <span>Remediation</span>
             <ArrowRight className="w-3.5 h-3.5" />
           </Link>
         </div>
       </div>
 
-      {/* Primary KPI Grid */}
+      {error && (
+        <div className="p-3 rounded bg-rose-950/30 border border-rose-700/50 text-xs font-mono text-rose-400">
+          Error loading NOC data: {error}
+        </div>
+      )}
+
+      {/* Primary KPI Grid (Pillars 1-5) */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
         <StatCard
-          title="Network Health Score"
-          value={`${health?.overall_health ?? 96}%`}
-          subtitle="Availability: 98% | Config: 96%"
+          title="Overall Network Health"
+          value={health ? `${health.overall_health}%` : 'N/A'}
+          subtitle={health ? `Avail: ${health.availability}% | Config: ${health.configuration}%` : loading ? 'Loading...' : 'Unavailable'}
           icon={Activity}
-          color={(health?.overall_health ?? 100) > 85 ? 'emerald' : 'amber'}
+          color={(health?.overall_health ?? 0) > 85 ? 'emerald' : 'amber'}
         />
         <StatCard
-          title="Network Risk Score"
-          value={`${health?.risk_score ?? 4}%`}
-          subtitle="Impact on core services"
-          icon={TrendingDown}
-          color={(health?.risk_score ?? 0) > 20 ? 'rose' : 'cyan'}
-        />
-        <StatCard
-          title="Monitored Devices"
-          value={`${health?.online_devices ?? 11} / ${health?.total_devices ?? 11}`}
-          subtitle={`${health?.offline_devices ?? 0} Offline`}
+          title="Device Availability"
+          value={`${onlineDevices} / ${filteredDevices.length}`}
+          subtitle={`${Math.max(0, filteredDevices.length - onlineDevices)} Non-Online`}
           icon={Server}
           color="cyan"
         />
         <StatCard
           title="Active Incidents"
-          value={health?.active_incidents ?? 0}
+          value={activeIncidents.length}
           subtitle={`${health?.critical_alerts ?? 0} Critical / High`}
           icon={AlertTriangle}
-          color={(health?.active_incidents ?? 0) > 0 ? 'rose' : 'emerald'}
+          color={activeIncidents.length > 0 ? 'rose' : 'emerald'}
         />
         <StatCard
-          title="Average Latency"
-          value={`${health?.avg_latency_ms ?? 1.2} ms`}
-          subtitle={`Loss: ${health?.avg_packet_loss_pct ?? 0}%`}
+          title="Critical Security"
+          value={criticalSec}
+          subtitle={`Total Detections (24h): ${securitySummary?.total_detections ?? 0}`}
+          icon={ShieldAlert}
+          color={criticalSec > 0 ? 'rose' : 'indigo'}
+        />
+        <StatCard
+          title="Network Performance"
+          value={health ? `${health.avg_latency_ms} ms` : 'N/A'}
+          subtitle={health ? `Packet Loss: ${health.avg_packet_loss_pct}%` : 'No telemetry'}
           icon={Zap}
           color="indigo"
         />
       </div>
 
-      {/* Middle row: Trend Chart & Health Components */}
+      {/* Secondary NOC Operations Grid (Pillars 6-12) */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-4">
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-4">
+          <div className="text-[11px] font-mono uppercase text-slate-500 flex items-center gap-1.5">
+            <Layers className="w-3.5 h-3.5 text-cyan-500" /> VLAN Health
+          </div>
+          <div className="text-lg font-bold text-slate-900 dark:text-white mt-1">{vlans.length} VLANs</div>
+          <div className="text-[11px] font-mono text-slate-500">
+            Active: {vlans.filter((v) => v.status === 'active').length}
+          </div>
+        </div>
+
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-4">
+          <div className="text-[11px] font-mono uppercase text-slate-500 flex items-center gap-1.5">
+            <ShieldCheck className="w-3.5 h-3.5 text-emerald-500" /> Service Availability
+          </div>
+          <div className="text-lg font-bold text-slate-900 dark:text-white mt-1">
+            {servicesSummary ? `${servicesSummary.operational ?? 0} / ${servicesSummary.total_services ?? 0}` : 'N/A'}
+          </div>
+          <div className="text-[11px] font-mono text-slate-500">Operational Services</div>
+        </div>
+
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-4">
+          <div className="text-[11px] font-mono uppercase text-slate-500 flex items-center gap-1.5">
+            <Gauge className="w-3.5 h-3.5 text-indigo-500" /> SLA Status
+          </div>
+          <div className="text-lg font-bold text-slate-900 dark:text-white mt-1">
+            {slaOverview?.compliant_count != null ? `${slaOverview.compliant_count} Compliant` : 'N/A'}
+          </div>
+          <div className="text-[11px] font-mono text-slate-500">
+            Breaches: {slaOverview?.breached_count ?? 0}
+          </div>
+        </div>
+
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-4">
+          <div className="text-[11px] font-mono uppercase text-slate-500 flex items-center gap-1.5">
+            <Activity className="w-3.5 h-3.5 text-amber-500" /> Predictive Warnings
+          </div>
+          <div className="text-lg font-bold text-slate-900 dark:text-white mt-1">{predCount}</div>
+          <div className="text-[11px] font-mono text-slate-500">
+            Status: {predictive?.status || 'INSUFFICIENT_DATA'}
+          </div>
+        </div>
+
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-4">
+          <div className="text-[11px] font-mono uppercase text-slate-500 flex items-center gap-1.5">
+            <Wrench className="w-3.5 h-3.5 text-cyan-500" /> Pending Approvals
+          </div>
+          <div className="text-lg font-bold text-slate-900 dark:text-white mt-1">{pendingApprovals.length}</div>
+          <div className="text-[11px] font-mono text-slate-500">Human Approval Required</div>
+        </div>
+
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-4">
+          <div className="text-[11px] font-mono uppercase text-slate-500 flex items-center gap-1.5">
+            <Plug className="w-3.5 h-3.5 text-slate-400" /> Integration Health
+          </div>
+          <div className="text-lg font-bold text-slate-900 dark:text-white mt-1">
+            {integrationReport?.integrations?.CISCO_SSH?.status || 'NOT_CONFIGURED'}
+          </div>
+          <div className="text-[11px] font-mono text-slate-500">
+            Breaker: {automationCtrl?.circuit_breaker_open ? 'OPEN' : 'CLOSED'}
+          </div>
+        </div>
+      </div>
+
+      {/* Historical Performance Chart & Formula Breakdown */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Telemetry Chart */}
         <div className="lg:col-span-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-5">
           <div className="flex items-center justify-between mb-4">
             <div>
               <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">Historical Health &amp; Performance Trend</h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400">Live 10-second polling window telemetry</p>
+              <p className="text-xs text-slate-500 dark:text-slate-400">Database-backed polling history (SIMULATION)</p>
             </div>
-            <Badge variant="success">LIVE TELEMETRY</Badge>
+            <Badge variant="info">SIMULATED TELEMETRY</Badge>
           </div>
-          <div className="h-60 w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={metricsHistory.length ? metricsHistory : [
-                { timestamp: '1', overall_health: 96, risk_score: 4 },
-                { timestamp: '2', overall_health: 95, risk_score: 5 },
-                { timestamp: '3', overall_health: 96, risk_score: 4 },
-                { timestamp: '4', overall_health: 94, risk_score: 6 },
-              ]}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" className="dark:stroke-slate-800" />
-                <XAxis dataKey="timestamp" stroke="#94a3b8" tick={false} />
-                <YAxis domain={[0, 100]} stroke="#94a3b8" textAnchor="end" />
-                <Tooltip
-                  contentStyle={{ backgroundColor: '#0f172a', borderColor: '#334155' }}
-                  labelStyle={{ color: '#94a3b8' }}
-                />
-                <Line
-                  type="monotone"
-                  dataKey="overall_health"
-                  stroke="#10b981"
-                  strokeWidth={2}
-                  name="Health Score (%)"
-                  dot={false}
-                />
-                <Line
-                  type="monotone"
-                  dataKey="risk_score"
-                  stroke="#ef4444"
-                  strokeWidth={2}
-                  name="Risk Index"
-                  dot={false}
-                />
-              </LineChart>
-            </ResponsiveContainer>
-          </div>
+          {metricsHistory.length === 0 ? (
+            <div className="h-60 flex items-center justify-center text-xs font-mono text-slate-500">
+              {loading ? 'Loading telemetry history...' : 'INSUFFICIENT_DATA: No historical health metrics recorded yet.'}
+            </div>
+          ) : (
+            <div className="h-60 w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <LineChart data={metricsHistory}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" className="dark:stroke-slate-800" />
+                  <XAxis dataKey="timestamp" stroke="#94a3b8" tick={false} />
+                  <YAxis domain={[0, 100]} stroke="#94a3b8" textAnchor="end" />
+                  <Tooltip contentStyle={{ backgroundColor: '#0f172a', borderColor: '#334155' }} />
+                  <Line type="monotone" dataKey="overall_health" stroke="#10b981" strokeWidth={2} name="Health Score (%)" dot={false} />
+                  <Line type="monotone" dataKey="risk_score" stroke="#ef4444" strokeWidth={2} name="Risk Index" dot={false} />
+                </LineChart>
+              </ResponsiveContainer>
+            </div>
+          )}
         </div>
 
-        {/* Formula Breakdown */}
         <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-5 flex flex-col justify-between">
           <div>
             <div className="flex items-center space-x-2 mb-2">
               <ShieldCheck className="w-5 h-5 text-cyan-500 dark:text-cyan-400" />
-              <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">Formula Breakdown</h2>
+              <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">Health Formula Breakdown</h2>
             </div>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mb-4">
-              Calculated using documented diagnostic weights (never arbitrary AI scores):
-            </p>
-
-            <div className="space-y-3 font-mono text-xs">
+            <div className="space-y-3 font-mono text-xs mt-4">
               {[
-                { label: 'Availability (30%)', value: health?.availability ?? 98, color: 'bg-emerald-500' },
-                { label: 'Performance (20%)', value: health?.performance ?? 94, color: 'bg-cyan-500' },
-                { label: 'Configuration (20%)', value: health?.configuration ?? 96, color: 'bg-blue-500' },
-                { label: 'Security (15%)', value: health?.security ?? 92, color: 'bg-indigo-500' },
-                { label: 'Redundancy (15%)', value: health?.redundancy ?? 91, color: 'bg-amber-500' },
-              ].map(item => (
+                { label: 'Availability (30%)', value: health?.availability ?? 0, color: 'bg-emerald-500' },
+                { label: 'Performance (20%)', value: health?.performance ?? 0, color: 'bg-cyan-500' },
+                { label: 'Configuration (20%)', value: health?.configuration ?? 0, color: 'bg-blue-500' },
+                { label: 'Security (15%)', value: health?.security ?? 0, color: 'bg-indigo-500' },
+                { label: 'Redundancy (15%)', value: health?.redundancy ?? 0, color: 'bg-amber-500' },
+              ].map((item) => (
                 <div key={item.label}>
                   <div className="flex justify-between text-slate-700 dark:text-slate-300 mb-1">
                     <span>{item.label}</span>
-                    <span>{item.value}%</span>
+                    <span>{health ? `${item.value}%` : 'N/A'}</span>
                   </div>
                   <div className="w-full bg-slate-100 dark:bg-slate-950 rounded-full h-1.5">
                     <div className={`${item.color} h-1.5 rounded-full`} style={{ width: `${item.value}%` }} />
@@ -209,7 +328,6 @@ export const OverviewDashboard: React.FC = () => {
               ))}
             </div>
           </div>
-
           <div className="mt-4 p-3 rounded bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-[11px] font-mono text-slate-500 dark:text-slate-400">
             Health = (Avail × 0.3) + (Perf × 0.2) + (Config × 0.2) + (Sec × 0.15) + (Redun × 0.15)
           </div>
@@ -219,29 +337,29 @@ export const OverviewDashboard: React.FC = () => {
       {/* 3D Campus Health Overview */}
       <Network3DCard
         title="Campus Network 3D Health Map"
-        subtitle="Live 3-tier topology colored by device operational status (SIMULATION)"
-        nodes={devices}
+        subtitle="3-tier topology colored by operational status (SIMULATION)"
+        nodes={filteredDevices}
         links={links}
         mode="health"
         heightClass="h-64"
       />
 
-      {/* Active Incidents & Correlation Table */}
+      {/* Active Incidents Table */}
       <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-5">
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center space-x-2">
             <AlertTriangle className="w-4 h-4 text-amber-500 dark:text-amber-400" />
-            <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">Correlated Active Incidents</h2>
+            <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">Active Incidents</h2>
           </div>
           <Link to="/incidents" className="text-xs text-cyan-600 dark:text-cyan-400 hover:underline font-mono">
             View All Incidents →
           </Link>
         </div>
 
-        {incidents.length === 0 ? (
+        {activeIncidents.length === 0 ? (
           <div className="p-8 text-center text-slate-500 dark:text-slate-400 font-mono text-xs">
             <CheckCircle2 className="w-8 h-8 text-emerald-500 mx-auto mb-2 opacity-80" />
-            No active incidents detected. Cisco infrastructure operating at nominal baseline.
+            No active incidents detected.
           </div>
         ) : (
           <div className="overflow-x-auto">
@@ -257,8 +375,8 @@ export const OverviewDashboard: React.FC = () => {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60">
-                {incidents.slice(0, 5).map((inc) => (
-                  <tr key={inc.id} className="hover:bg-slate-50 dark:hover:bg-slate-850/50 transition-colors">
+                {activeIncidents.slice(0, 5).map((inc) => (
+                  <tr key={inc.id}>
                     <td className="p-3 text-cyan-600 dark:text-cyan-400 font-bold">{inc.incident_number}</td>
                     <td className="p-3 text-slate-800 dark:text-slate-200">{inc.title}</td>
                     <td className="p-3">
@@ -267,15 +385,13 @@ export const OverviewDashboard: React.FC = () => {
                       </Badge>
                     </td>
                     <td className="p-3">
-                      <Badge variant={inc.status === 'RESOLVED' ? 'success' : 'purple'}>
-                        {inc.status}
-                      </Badge>
+                      <Badge variant="purple">{inc.status}</Badge>
                     </td>
                     <td className="p-3 text-slate-700 dark:text-slate-300">{inc.source_device_name || 'N/A'}</td>
                     <td className="p-3">
                       <Link
                         to={`/diagnostics?incident=${inc.id}`}
-                        className="px-2.5 py-1 bg-cyan-50 dark:bg-cyan-950 hover:bg-cyan-100 dark:hover:bg-cyan-900 text-cyan-600 dark:text-cyan-300 border border-cyan-200 dark:border-cyan-800 rounded text-[11px] transition-colors"
+                        className="px-2.5 py-1 bg-cyan-50 dark:bg-cyan-950 text-cyan-600 dark:text-cyan-300 border border-cyan-200 dark:border-cyan-800 rounded text-[11px]"
                       >
                         Inspect RCA →
                       </Link>

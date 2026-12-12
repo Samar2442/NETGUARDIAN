@@ -5,8 +5,11 @@ __pycache__/
 *.so
 .Python
 backend/venv/
-test_netguardian.db
+*.db
+*.bak
+backups/
 .pytest_cache/
+.ruff_cache/
 
 # Node
 node_modules/
@@ -17,6 +20,9 @@ frontend/dist/
 
 # Environments
 .env
+.env.*
+!.env.example
+backend/.env*
 .demo_credentials
 *.demo_credentials
 .DS_Store
