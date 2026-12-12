@@ -32,6 +32,7 @@ import { ScenarioCenterPage } from './pages/ScenarioCenterPage';
 import { SecurityIntelligencePage } from './pages/SecurityIntelligencePage';
 import { ExecutiveReportingPage } from './pages/ExecutiveReportingPage';
 import { AINocAssistantPage } from './pages/AINocAssistantPage';
+import { PredictiveOperationsPage } from './pages/PredictiveOperationsPage';
 
 // Protected route: redirect to landing if not authenticated
 const PrivateRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -128,6 +129,7 @@ export const App: React.FC = () => {
           <Route path="security-intel" element={<SecurityIntelligencePage />} />
           <Route path="executive-reports" element={<ExecutiveReportingPage />} />
           <Route path="ai-assistant" element={<AINocAssistantPage />} />
+          <Route path="predictive-ops" element={<PredictiveOperationsPage />} />
           <Route path="audit" element={<AuditLogsPage />} />
           <Route path="settings" element={<SettingsPage />} />
         </Route>

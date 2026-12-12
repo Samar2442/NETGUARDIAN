@@ -890,3 +890,81 @@ class AIInvestigationRecord(Base):
     model_version = Column(String(60), nullable=False, default="netguardian-ai-v1.0")
     status = Column(String(30), nullable=False, default="GROUNDED")
     created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), index=True)
+
+
+class PredictiveFailureRecord(Base):
+    """Stored predictive failure warning with later accuracy verification fields."""
+    __tablename__ = "predictive_failure_records"
+
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    target_type = Column(String(30), nullable=False, index=True)  # device, interface, service
+    target_id = Column(String(64), nullable=False, index=True)
+    target_name = Column(String(120), nullable=False)
+    prediction_type = Column(String(60), nullable=False, index=True)
+    risk_level = Column(String(20), nullable=False, default="WATCH")  # NORMAL, WATCH, WARNING, CRITICAL, UNKNOWN
+    predicted_value = Column(Float, nullable=True)
+    confidence = Column(Float, nullable=False, default=0.5)
+    observation_window_hours = Column(Integer, nullable=False, default=24)
+    forecast_horizon_minutes = Column(Integer, nullable=False, default=120)
+    evidence_quality = Column(String(20), nullable=False, default="VALID")
+    environment = Column(String(20), nullable=False, default="SIMULATION")
+    data_freshness = Column(String(20), nullable=False, default="FRESH")
+    model_version = Column(String(40), nullable=False, default="pred-fail-v1.0")
+    supporting_telemetry = Column(JSON, default=dict)
+    actual_outcome = Column(String(30), nullable=True)  # OCCURRED, NOT_OCCURRED, UNKNOWN
+    observed_value = Column(Float, nullable=True)
+    evaluated_at = Column(DateTime, nullable=True)
+    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), index=True)
+
+
+class SelfHealingPolicy(Base):
+    """Configurable self-healing policy with safety level and circuit-breaker limits."""
+    __tablename__ = "self_healing_policies"
+
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    policy_key = Column(String(80), unique=True, nullable=False, index=True)
+    name = Column(String(120), nullable=False)
+    description = Column(Text, nullable=True)
+    trigger_condition = Column(String(80), nullable=False)
+    operation = Column(String(64), nullable=False)
+    safety_level = Column(String(40), nullable=False, default="LEVEL_2_HUMAN_APPROVED")
+    allowed_environment = Column(String(20), nullable=False, default="LAB")
+    confidence_threshold = Column(Float, nullable=False, default=0.75)
+    max_attempts = Column(Integer, nullable=False, default=2)
+    cooldown_seconds = Column(Integer, nullable=False, default=300)
+    requires_approval = Column(Boolean, nullable=False, default=True)
+    enabled = Column(Boolean, nullable=False, default=True)
+    created_by = Column(String(50), nullable=False, default="system")
+    updated_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))
+
+
+class SelfHealingExecution(Base):
+    """Audit and verification record for self-healing workflow runs."""
+    __tablename__ = "self_healing_executions"
+
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    policy_key = Column(String(80), nullable=False, index=True)
+    device_id = Column(String(64), nullable=False, index=True)
+    environment = Column(String(20), nullable=False, default="LAB")
+    safety_level = Column(String(40), nullable=False)
+    status = Column(String(30), nullable=False, default="PROPOSED")  # PROPOSED, BLOCKED, EXECUTED, RECOVERY_VERIFIED, FAILED, ROLLED_BACK
+    twin_validation = Column(JSON, default=dict)
+    recovery_evidence = Column(JSON, default=dict)
+    proposal_id = Column(String(36), nullable=True)
+    error_reason = Column(Text, nullable=True)
+    triggered_by = Column(String(50), nullable=False)
+    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), index=True)
+
+
+class AutomationControlState(Base):
+    """Global circuit-breaker and emergency-stop control state."""
+    __tablename__ = "automation_control_state"
+
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    global_paused = Column(Boolean, nullable=False, default=False)
+    emergency_stopped = Column(Boolean, nullable=False, default=False)
+    circuit_breaker_open = Column(Boolean, nullable=False, default=False)
+    consecutive_failures = Column(Integer, nullable=False, default=0)
+    max_consecutive_failures = Column(Integer, nullable=False, default=3)
+    updated_by = Column(String(50), nullable=False, default="system")
+    updated_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))

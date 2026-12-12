@@ -350,4 +350,21 @@ export const api = {
   getAiAnomalies: (hours = 24) => request<any>(`/ai/anomalies?hours=${hours}`),
   getAiIncidentAnalysis: (incidentId: string) => request<any>(`/ai/incidents/${incidentId}/analysis`),
   getAiInvestigations: (limit = 20) => request<any[]>(`/ai/investigations?limit=${limit}`),
+
+  // Milestone 15: Predictive Operations, Capacity & Self-Healing
+  getPredictiveFailures: (hours = 24, horizonMinutes = 120) =>
+    request<any>(`/predictive/failures?hours=${hours}&horizon_minutes=${horizonMinutes}`),
+  getPredictionAccuracy: () => request<any>('/predictive/accuracy'),
+  getCapacityAnalysis: (forecastDays = 30, environment = 'SIMULATION') =>
+    request<any>(`/capacity/analysis?forecast_days=${forecastDays}&environment=${encodeURIComponent(environment)}`),
+  getSelfHealingPolicies: () => request<any[]>('/self-healing/policies'),
+  toggleSelfHealingPolicy: (policyKey: string, enabled: boolean) =>
+    request<any>(`/self-healing/policies/${encodeURIComponent(policyKey)}/toggle`, {
+      method: 'POST',
+      body: JSON.stringify({ enabled }),
+    }),
+  getAutomationControl: () => request<any>('/self-healing/control'),
+  updateAutomationControl: (action: string) =>
+    request<any>('/self-healing/control', { method: 'POST', body: JSON.stringify({ action }) }),
+  getSelfHealingExecutions: (limit = 25) => request<any[]>(`/self-healing/executions?limit=${limit}`),
 };

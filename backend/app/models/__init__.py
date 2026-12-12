@@ -44,6 +44,10 @@ from app.models.base import (
     BackupAuditRecord,
     AIAnomalyFeedback,
     AIInvestigationRecord,
+    PredictiveFailureRecord,
+    SelfHealingPolicy,
+    SelfHealingExecution,
+    AutomationControlState,
     generate_uuid
 )
 
@@ -93,5 +97,9 @@ __all__ = [
     "BackupAuditRecord",
     "AIAnomalyFeedback",
     "AIInvestigationRecord",
+    "PredictiveFailureRecord",
+    "SelfHealingPolicy",
+    "SelfHealingExecution",
+    "AutomationControlState",
     "generate_uuid"
 ]
