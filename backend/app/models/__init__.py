@@ -38,6 +38,10 @@ from app.models.base import (
     ChangeAuditTrail,
     ScheduledReport,
     GeneratedReport,
+    UserSession,
+    RefreshToken,
+    BackgroundTaskRecord,
+    BackupAuditRecord,
     generate_uuid
 )
 
@@ -81,5 +85,9 @@ __all__ = [
     "ChangeAuditTrail",
     "ScheduledReport",
     "GeneratedReport",
+    "UserSession",
+    "RefreshToken",
+    "BackgroundTaskRecord",
+    "BackupAuditRecord",
     "generate_uuid"
 ]

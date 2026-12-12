@@ -8,6 +8,16 @@ class Token(BaseModel):
     token_type: str
     role: str
     username: str
+    refresh_token: Optional[str] = None
+
+
+class RefreshTokenRequest(BaseModel):
+    refresh_token: str
+
+
+class ChangePasswordRequest(BaseModel):
+    current_password: str
+    new_password: str = Field(..., min_length=12, max_length=128)
 
 class TokenPayload(BaseModel):
     sub: Optional[str] = None

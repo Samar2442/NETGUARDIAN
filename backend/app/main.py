@@ -5,6 +5,7 @@ from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 from app.core.config import settings
 from app.middleware.security_headers import SecurityHeadersMiddleware
+from app.middleware.observability import ObservabilityMiddleware
 from app.database.session import engine, SessionLocal, Base
 from app.database.migrations import run_safe_migrations
 from app.database.seed import seed_database
@@ -39,6 +40,7 @@ from app.api.v1.integrations import router as integrations_router
 from app.api.v1.config_management import router as config_management_router
 from app.api.v1.changes import router as changes_router
 from app.api.v1.enterprise import router as enterprise_router
+from app.api.v1.system import router as system_router
 from app.services.telemetry_scheduler import telemetry_scheduler
 
 logging.basicConfig(level=logging.INFO)
@@ -107,8 +109,9 @@ app.add_middleware(
     allow_headers=["Authorization", "Content-Type", "Accept"],
 )
 
-# Security Headers Middleware
+# Security & Observability Middlewares
 app.add_middleware(SecurityHeadersMiddleware)
+app.add_middleware(ObservabilityMiddleware)
 
 app.include_router(auth_router, prefix=settings.API_V1_STR)
 app.include_router(devices_router, prefix=settings.API_V1_STR)
@@ -136,6 +139,7 @@ app.include_router(integrations_router, prefix=settings.API_V1_STR)
 app.include_router(config_management_router, prefix=settings.API_V1_STR)
 app.include_router(changes_router, prefix=settings.API_V1_STR)
 app.include_router(enterprise_router, prefix=settings.API_V1_STR)
+app.include_router(system_router)
 
 @app.websocket("/ws")
 async def websocket_endpoint(websocket: WebSocket):

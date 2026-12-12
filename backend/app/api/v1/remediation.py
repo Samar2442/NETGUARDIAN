@@ -15,7 +15,8 @@ from app.engines.remediation.command_validator import (
     DuplicateExecutionError,
     RollbackEligibilityError,
 )
-from app.core.dependencies import require_admin, require_engineer
+from app.core.dependencies import require_admin, require_engineer, require_viewer
+from app.core.rate_limit import enforce_endpoint_rate_limit, remediation_rate_limiter
 
 router = APIRouter(prefix="/remediation", tags=["Remediation"])
 
@@ -43,7 +44,10 @@ def _handle_remediation_error(exc: Exception) -> HTTPException:
 
 
 @router.get("", response_model=List[RemediationResponse])
-def get_proposals(db: Session = Depends(get_db)):
+def get_proposals(
+    current_user: User = Depends(require_viewer),
+    db: Session = Depends(get_db),
+):
     return db.query(RemediationProposal).order_by(RemediationProposal.created_at.desc()).all()
 
 
@@ -72,7 +76,11 @@ def create_structured_proposal(
 
 
 @router.get("/{id}", response_model=RemediationResponse)
-def get_proposal(id: str, db: Session = Depends(get_db)):
+def get_proposal(
+    id: str,
+    current_user: User = Depends(require_viewer),
+    db: Session = Depends(get_db),
+):
     prop = db.query(RemediationProposal).filter(RemediationProposal.id == id).first()
     if not prop:
         raise HTTPException(status_code=404, detail="Proposal not found")

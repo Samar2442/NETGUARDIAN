@@ -40,6 +40,11 @@ class Settings(BaseSettings):
     LOGIN_RATE_LIMIT_WINDOW_SECONDS: int = 60
     LOGIN_RATE_LIMIT_COOLDOWN_SECONDS: int = 300
     LOGIN_RATE_LIMIT_BACKEND: str = "memory"
+    REDIS_URL: Optional[str] = None
+    RATE_LIMIT_FAIL_CLOSED_PROD: bool = True
+    REFRESH_TOKEN_EXPIRE_DAYS: int = 7
+    APP_VERSION: str = "1.1.0"
+    BUILD_SHA: str = "milestone-11"
 
     # Database
     DATABASE_URL: str = "sqlite:///./netguardian.db"

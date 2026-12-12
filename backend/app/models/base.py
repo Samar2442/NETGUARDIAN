@@ -790,3 +790,69 @@ class GeneratedReport(Base):
     row_count = Column(Integer, nullable=False, default=0)
     generated_by = Column(String(50), nullable=False, index=True)
     generated_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), index=True)
+
+
+class UserSession(Base):
+    """Server-side tracked JWT session for revocation and concurrent-session visibility."""
+    __tablename__ = "user_sessions"
+
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    user_id = Column(String(36), ForeignKey("users.id"), nullable=False, index=True)
+    username = Column(String(50), nullable=False, index=True)
+    jti = Column(String(64), unique=True, nullable=False, index=True)
+    ip_address = Column(String(45), nullable=True)
+    user_agent = Column(String(255), nullable=True)
+    is_revoked = Column(Boolean, nullable=False, default=False, index=True)
+    revoked_reason = Column(String(100), nullable=True)
+    revoked_at = Column(DateTime, nullable=True)
+    expires_at = Column(DateTime, nullable=False)
+    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
+    last_seen_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
+
+
+class RefreshToken(Base):
+    """Hashed rotating refresh token with reuse detection."""
+    __tablename__ = "refresh_tokens"
+
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    session_id = Column(String(36), ForeignKey("user_sessions.id"), nullable=False, index=True)
+    user_id = Column(String(36), ForeignKey("users.id"), nullable=False, index=True)
+    token_hash = Column(String(64), unique=True, nullable=False, index=True)
+    family_id = Column(String(36), nullable=False, index=True)
+    is_used = Column(Boolean, nullable=False, default=False)
+    is_revoked = Column(Boolean, nullable=False, default=False)
+    expires_at = Column(DateTime, nullable=False)
+    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
+
+
+class BackgroundTaskRecord(Base):
+    """Distributed worker task status, retry, and failure tracking."""
+    __tablename__ = "background_tasks"
+
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    task_name = Column(String(100), nullable=False, index=True)
+    dedupe_key = Column(String(120), nullable=True, index=True)
+    payload = Column(JSON, default=dict)
+    status = Column(String(20), nullable=False, default="QUEUED", index=True)  # QUEUED, RUNNING, SUCCEEDED, FAILED
+    attempts = Column(Integer, nullable=False, default=0)
+    max_retries = Column(Integer, nullable=False, default=3)
+    error_message = Column(String(255), nullable=True)
+    result_summary = Column(JSON, default=dict)
+    created_by = Column(String(50), nullable=False, default="system")
+    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), index=True)
+    started_at = Column(DateTime, nullable=True)
+    finished_at = Column(DateTime, nullable=True)
+
+
+class BackupAuditRecord(Base):
+    """Database backup and recovery verification record."""
+    __tablename__ = "backup_audit_records"
+
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    backup_filename = Column(String(255), nullable=False)
+    checksum_sha256 = Column(String(64), nullable=False)
+    encrypted = Column(Boolean, nullable=False, default=False)
+    size_bytes = Column(Integer, nullable=False, default=0)
+    status = Column(String(20), nullable=False, default="SUCCESS")
+    created_by = Column(String(50), nullable=False)
+    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), index=True)

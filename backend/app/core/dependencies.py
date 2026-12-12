@@ -3,7 +3,8 @@ from fastapi.security import OAuth2PasswordBearer
 from sqlalchemy.orm import Session
 from typing import List, Callable, Optional
 from app.database.session import get_db
-from app.models import User, AuditLog
+from app.models import User, AuditLog, UserSession
+from datetime import datetime, timezone
 from app.core.security import verify_jwt_token, TokenSecurityError, TokenExpiredError
 from app.core.config import settings
 from app.core.rate_limit import get_client_ip
@@ -77,6 +78,22 @@ def get_current_user(
     user = db.query(User).filter(User.username == username).first()
     if not user or not user.is_active:
         raise credentials_exception
+
+    # Server-side session revocation check (if tracked in UserSession)
+    jti = payload.get("jti")
+    if jti:
+        sess = db.query(UserSession).filter(UserSession.jti == jti).first()
+        if sess:
+            now_naive = datetime.now(timezone.utc).replace(tzinfo=None)
+            exp = sess.expires_at.replace(tzinfo=None) if sess.expires_at and sess.expires_at.tzinfo else sess.expires_at
+            if sess.is_revoked or (exp and exp < now_naive):
+                raise HTTPException(
+                    status_code=status.HTTP_401_UNAUTHORIZED,
+                    detail="Session has been revoked or expired",
+                    headers={"WWW-Authenticate": "Bearer"},
+                )
+            sess.last_seen_at = now_naive
+            db.commit()
 
     # Authoritative Role Verification
     # Prevents privilege escalation through a modified JWT with tampered role claim

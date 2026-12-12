@@ -100,6 +100,17 @@ class CorrelationEngine:
             title = f"{event.event_type.replace('_', ' ').title()}: {event.source_name}"
             description = f"Automated correlation detected network anomaly: {event.message}"
 
+            # Resolve authoritative Device.id for foreign key integrity
+            resolved_device_id = getattr(event, "device_id", None)
+            if not resolved_device_id and event.source_id:
+                from app.models import Device, NetworkInterface
+                if db.query(Device.id).filter(Device.id == event.source_id).first():
+                    resolved_device_id = event.source_id
+                elif event.source_type == "interface":
+                    iface_row = db.query(NetworkInterface.device_id).filter(NetworkInterface.id == event.source_id).first()
+                    if iface_row:
+                        resolved_device_id = iface_row[0]
+
             new_incident = Incident(
                 incident_number=incident_number,
                 title=title,
@@ -108,9 +119,9 @@ class CorrelationEngine:
                 priority=priority,
                 status="DETECTED",
                 lifecycle_state="NEW",
-                source_device_id=event.source_id,
+                source_device_id=resolved_device_id,
                 source_device_name=event.source_name,
-                affected_device_ids=[str(event.source_id)] if event.source_id else [],
+                affected_device_ids=[str(resolved_device_id)] if resolved_device_id else [],
                 affected_interface_ids=[str(event.interface_id)] if event.interface_id else [],
                 affected_vlan_ids=[event_vlan] if event_vlan else [],
                 affected_endpoints_count=1 if event.source_type == "endpoint" else 0,

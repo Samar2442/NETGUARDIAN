@@ -1,18 +1,19 @@
 services:
-  backend:
-    build:
-      context: ./backend
-      dockerfile: Dockerfile
-    container_name: netguardian-backend
+  proxy:
+    image: nginx:alpine
+    container_name: netguardian-proxy
     ports:
-      - "8000:8000"
-    environment:
-      - DATABASE_URL=postgresql://netguardian:netguardian_pass@db:5432/netguardian_db
-      - ENVIRONMENT=LAB-SIMULATION
-      - DEMO_MODE=true
-      - SECRET_KEY=netguardian-production-secret-key-saturnx
+      - "80:80"
+    volumes:
+      - ./infra/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
     depends_on:
-      - db
+      backend:
+        condition: service_healthy
+      frontend:
+        condition: service_healthy
+    networks:
+      - edge
+      - internal
     restart: unless-stopped
 
   frontend:
@@ -20,24 +21,110 @@ services:
       context: ./frontend
       dockerfile: Dockerfile
     container_name: netguardian-frontend
-    ports:
-      - "5173:80"
-    depends_on:
-      - backend
+    networks:
+      - internal
     restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: 256M
 
-  db:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: netguardian-backend
+    environment:
+      - DATABASE_URL=postgresql://${POSTGRES_USER:-netguardian}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set}@postgres:5432/${POSTGRES_DB:-netguardian_db}
+      - REDIS_URL=redis://redis:6379/0
+      - LOGIN_RATE_LIMIT_BACKEND=redis
+      - ENVIRONMENT=${ENVIRONMENT:-PROD}
+      - DEMO_MODE=${DEMO_MODE:-false}
+      - SECRET_KEY=${SECRET_KEY:?SECRET_KEY must be set}
+      - INTEGRATION_ENCRYPTION_KEY=${INTEGRATION_ENCRYPTION_KEY:?INTEGRATION_ENCRYPTION_KEY must be set}
+      - ADMIN_PASSWORD=${ADMIN_PASSWORD:-}
+      - ENGINEER_PASSWORD=${ENGINEER_PASSWORD:-}
+      - VIEWER_PASSWORD=${VIEWER_PASSWORD:-}
+      - BACKEND_CORS_ORIGINS=${BACKEND_CORS_ORIGINS:-http://localhost}
+      - ALLOW_PRODUCTION_EXECUTION=false
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - internal
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: 768M
+
+  worker:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: netguardian-worker
+    command: ["python", "-m", "app.worker"]
+    environment:
+      - DATABASE_URL=postgresql://${POSTGRES_USER:-netguardian}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set}@postgres:5432/${POSTGRES_DB:-netguardian_db}
+      - REDIS_URL=redis://redis:6379/0
+      - ENVIRONMENT=${ENVIRONMENT:-PROD}
+      - SECRET_KEY=${SECRET_KEY:?SECRET_KEY must be set}
+      - INTEGRATION_ENCRYPTION_KEY=${INTEGRATION_ENCRYPTION_KEY:?INTEGRATION_ENCRYPTION_KEY must be set}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - internal
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+
+  postgres:
     image: postgres:16-alpine
     container_name: netguardian-postgres
     environment:
-      - POSTGRES_USER=netguardian
-      - POSTGRES_PASSWORD=netguardian_pass
-      - POSTGRES_DB=netguardian_db
-    ports:
-      - "5432:5432"
+      - POSTGRES_USER=${POSTGRES_USER:-netguardian}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set}
+      - POSTGRES_DB=${POSTGRES_DB:-netguardian_db}
     volumes:
       - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-netguardian} -d ${POSTGRES_DB:-netguardian_db}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - internal
     restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    container_name: netguardian-redis
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    networks:
+      - internal
+    restart: unless-stopped
+
+networks:
+  edge:
+    driver: bridge
+  internal:
+    driver: bridge
+    internal: true
 
 volumes:
   pgdata:
+  redisdata:
