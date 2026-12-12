@@ -41,6 +41,7 @@ from app.api.v1.config_management import router as config_management_router
 from app.api.v1.changes import router as changes_router
 from app.api.v1.enterprise import router as enterprise_router
 from app.api.v1.system import router as system_router
+from app.api.v1.ai import router as ai_router
 from app.services.telemetry_scheduler import telemetry_scheduler
 
 logging.basicConfig(level=logging.INFO)
@@ -139,6 +140,7 @@ app.include_router(integrations_router, prefix=settings.API_V1_STR)
 app.include_router(config_management_router, prefix=settings.API_V1_STR)
 app.include_router(changes_router, prefix=settings.API_V1_STR)
 app.include_router(enterprise_router, prefix=settings.API_V1_STR)
+app.include_router(ai_router, prefix=settings.API_V1_STR)
 app.include_router(system_router)
 
 @app.websocket("/ws")

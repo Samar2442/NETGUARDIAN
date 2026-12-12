@@ -42,6 +42,8 @@ from app.models.base import (
     RefreshToken,
     BackgroundTaskRecord,
     BackupAuditRecord,
+    AIAnomalyFeedback,
+    AIInvestigationRecord,
     generate_uuid
 )
 
@@ -89,5 +91,7 @@ __all__ = [
     "RefreshToken",
     "BackgroundTaskRecord",
     "BackupAuditRecord",
+    "AIAnomalyFeedback",
+    "AIInvestigationRecord",
     "generate_uuid"
 ]

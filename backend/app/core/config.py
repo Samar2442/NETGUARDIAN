@@ -92,6 +92,14 @@ class Settings(BaseSettings):
     PRODUCTION_INTEGRATION_ENABLED: bool = False
     LAB_INTEGRATION_ENABLED: bool = True
     INTEGRATION_ENCRYPTION_KEY: Optional[str] = None
+
+    # Milestone 14: AI Provider & Governance Settings (No paid API required by default)
+    AI_PROVIDER: str = "LOCAL_EVIDENCE_ENGINE"  # LOCAL_EVIDENCE_ENGINE, OLLAMA, OPENAI_COMPATIBLE
+    AI_MODEL_NAME: str = "netguardian-ai-v1.0"
+    AI_ENDPOINT_URL: Optional[str] = None
+    AI_API_KEY: Optional[str] = None
+    AI_TIMEOUT_SECONDS: int = 10
+    AI_RETENTION_DAYS: int = 30
     APPROVED_INTEGRATION_CIDRS: List[str] = Field(
         default_factory=lambda: [
             "10.0.0.0/8",

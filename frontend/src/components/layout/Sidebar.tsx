@@ -31,6 +31,7 @@ import {
   Globe,
   Clapperboard,
   FileBarChart,
+  Bot,
 } from 'lucide-react';
 
 interface NavItem {
@@ -53,6 +54,7 @@ const navGroups: NavGroup[] = [
     defaultOpen: true,
     items: [
       { name: 'Dashboard', path: '/', icon: LayoutDashboard },
+      { name: 'AI NOC Assistant', path: '/ai-assistant', icon: Bot },
       { name: 'Executive Reports', path: '/executive-reports', icon: FileBarChart },
       { name: 'Campus Inventory', path: '/campus-inventory', icon: Users },
       { name: 'Analytics', path: '/analytics', icon: LineChart },

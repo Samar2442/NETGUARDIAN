@@ -857,3 +857,36 @@ class BackupAuditRecord(Base):
     status = Column(String(20), nullable=False, default="SUCCESS")
     created_by = Column(String(50), nullable=False)
     created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), index=True)
+
+
+class AIAnomalyFeedback(Base):
+    """Analyst feedback on detected anomalies for precision/recall calibration."""
+    __tablename__ = "ai_anomaly_feedback"
+
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    entity_type = Column(String(40), nullable=False, index=True)
+    entity_id = Column(String(64), nullable=False, index=True)
+    metric_name = Column(String(64), nullable=False)
+    anomaly_type = Column(String(64), nullable=False)
+    is_false_positive = Column(Boolean, nullable=False, default=False)
+    notes = Column(Text, nullable=True)
+    model_version = Column(String(40), nullable=False, default="stat-zscore-v1.0")
+    submitted_by = Column(String(50), nullable=False)
+    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), index=True)
+
+
+class AIInvestigationRecord(Base):
+    """Sanitized audit & investigation history for AI NOC Assistant queries."""
+    __tablename__ = "ai_investigation_records"
+
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    username = Column(String(50), nullable=False, index=True)
+    user_role = Column(String(30), nullable=False)
+    question = Column(Text, nullable=False)
+    intent = Column(String(60), nullable=False, index=True)
+    tools_invoked = Column(JSON, default=list)
+    evidence_ids = Column(JSON, default=list)
+    provider = Column(String(40), nullable=False, default="LOCAL_EVIDENCE_ENGINE")
+    model_version = Column(String(60), nullable=False, default="netguardian-ai-v1.0")
+    status = Column(String(30), nullable=False, default="GROUNDED")
+    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), index=True)

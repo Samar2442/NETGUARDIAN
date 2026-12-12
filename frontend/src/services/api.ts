@@ -342,4 +342,12 @@ export const api = {
     request<any>(`/reports/schedules/${scheduleId}/run`, { method: 'POST' }),
   generateReportJson: (payload: { report_type: string; environment: string; hours: number; export_format: string }) =>
     request<any>('/reports/generate', { method: 'POST', body: JSON.stringify(payload) }),
+
+  // Milestone 14: AI NOC Intelligence & Assistant
+  askAiAssistant: (payload: { question: string; incident_id?: string; device_id?: string }) =>
+    request<any>('/ai/assistant/ask', { method: 'POST', body: JSON.stringify(payload) }),
+  getAiTools: () => request<any>('/ai/tools'),
+  getAiAnomalies: (hours = 24) => request<any>(`/ai/anomalies?hours=${hours}`),
+  getAiIncidentAnalysis: (incidentId: string) => request<any>(`/ai/incidents/${incidentId}/analysis`),
+  getAiInvestigations: (limit = 20) => request<any[]>(`/ai/investigations?limit=${limit}`),
 };
