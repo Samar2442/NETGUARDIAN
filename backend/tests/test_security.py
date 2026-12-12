@@ -301,9 +301,16 @@ def test_cors_and_security_headers_coexist_on_error(client):
 # ==============================================================================
 
 def test_websocket_connection_and_broadcast(client):
-    """Test WebSocket connection, ping, broadcast reception, and clean disconnect."""
+    """Test WebSocket rejects unauthenticated connections and accepts valid JWT."""
+    from starlette.websockets import WebSocketDisconnect
+    from app.core.security import create_access_token
+    with pytest.raises(WebSocketDisconnect):
+        with client.websocket_connect("/ws"):
+            pass
+
+    tok = create_access_token("admin", "admin")
     initial_count = len(ws_manager.active_connections)
-    with client.websocket_connect("/ws") as websocket:
+    with client.websocket_connect(f"/ws?token={tok}") as websocket:
         assert len(ws_manager.active_connections) == initial_count + 1
         # Send text ping to server
         websocket.send_text("client_ping")

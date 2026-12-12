@@ -11,7 +11,10 @@ router = APIRouter(prefix="/vlans", tags=["VLANs"])
 
 
 @router.get("", response_model=List[VLANResponse])
-def get_vlans(db: Session = Depends(get_db)):
+def get_vlans(
+    current_user: User = Depends(require_viewer),
+    db: Session = Depends(get_db),
+):
     return db.query(VLAN).order_by(VLAN.vlan_id.asc()).all()
 
 

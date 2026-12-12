@@ -1,11 +1,11 @@
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
-from typing import List, Optional
+from typing import Annotated, List, Optional
 from datetime import datetime, timezone
 from app.database.session import get_db
 from app.models import Device, AuditLog, User
 from app.schemas import DeviceResponse, DeviceCreate, DeviceUpdate
-from app.core.dependencies import require_engineer
+from app.core.dependencies import require_engineer, require_viewer
 
 router = APIRouter(prefix="/devices", tags=["Devices"])
 
@@ -18,8 +18,9 @@ def get_devices(
     vlan_id: Optional[int] = None,
     asset_category: Optional[str] = None,
     layer: Optional[str] = None,
-    limit: int = Query(default=500, ge=1, le=2000),
-    offset: int = Query(default=0, ge=0),
+    limit: Annotated[int, Query(ge=1, le=2000)] = 500,
+    offset: Annotated[int, Query(ge=0)] = 0,
+    current_user: User = Depends(require_viewer),
     db: Session = Depends(get_db),
 ):
     query = db.query(Device)
@@ -39,7 +40,11 @@ def get_devices(
 
 
 @router.get("/{device_id}", response_model=DeviceResponse)
-def get_device(device_id: str, db: Session = Depends(get_db)):
+def get_device(
+    device_id: str,
+    current_user: User = Depends(require_viewer),
+    db: Session = Depends(get_db),
+):
     dev = db.query(Device).filter(Device.id == device_id).first()
     if not dev:
         raise HTTPException(status_code=404, detail="Device not found")

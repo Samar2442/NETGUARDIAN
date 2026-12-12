@@ -68,6 +68,7 @@ def get_incidents(
     search: Optional[str] = None,
     limit: int = Query(default=100, ge=1, le=500),
     offset: int = Query(default=0, ge=0),
+    current_user: User = Depends(require_viewer),
     db: Session = Depends(get_db),
 ):
     query = db.query(Incident)
@@ -92,7 +93,11 @@ def get_incidents(
 
 
 @router.get("/{incident_id}", response_model=IncidentResponse)
-def get_incident(incident_id: str, db: Session = Depends(get_db)):
+def get_incident(
+    incident_id: str,
+    current_user: User = Depends(require_viewer),
+    db: Session = Depends(get_db),
+):
     inc = db.query(Incident).filter(Incident.id == incident_id).first()
     if not inc:
         raise HTTPException(status_code=404, detail="Incident not found")
@@ -100,7 +105,12 @@ def get_incident(incident_id: str, db: Session = Depends(get_db)):
 
 
 @router.put("/{incident_id}/status", response_model=IncidentResponse)
-def update_incident_status(incident_id: str, status: str, db: Session = Depends(get_db)):
+def update_incident_status(
+    incident_id: str,
+    status: str,
+    current_user: User = Depends(require_engineer),
+    db: Session = Depends(get_db),
+):
     inc = db.query(Incident).filter(Incident.id == incident_id).first()
     if not inc:
         raise HTTPException(status_code=404, detail="Incident not found")

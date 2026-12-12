@@ -15,6 +15,7 @@ router = APIRouter(prefix="/topology", tags=["Topology"])
 @router.get("", response_model=Dict[str, Any])
 def get_topology(
     include_endpoints: bool = Query(default=False),
+    current_user: User = Depends(require_viewer),
     db: Session = Depends(get_db),
 ):
     """Returns nodes and edges formatted for React Flow."""
@@ -25,6 +26,7 @@ def get_topology(
 def get_links(
     link_type: Optional[str] = None,
     status: Optional[str] = None,
+    current_user: User = Depends(require_viewer),
     db: Session = Depends(get_db),
 ):
     query = db.query(NetworkLink)
@@ -83,7 +85,10 @@ def create_link(
 
 
 @router.get("/dependencies")
-def get_dependencies(db: Session = Depends(get_db)):
+def get_dependencies(
+    current_user: User = Depends(require_viewer),
+    db: Session = Depends(get_db),
+):
     links = db.query(NetworkLink).all()
     deps = []
     for l in links:

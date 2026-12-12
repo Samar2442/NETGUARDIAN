@@ -13,6 +13,7 @@ router = APIRouter(prefix="/simulator", tags=["Digital Twin Simulator"])
 @router.get("/topology")
 def get_sim_topology(
     include_endpoints: bool = Query(default=False),
+    current_user: User = Depends(require_viewer),
     db: Session = Depends(get_db),
 ):
     return DigitalTwinEngine.get_topology_payload(db, include_endpoints=include_endpoints)
@@ -39,7 +40,8 @@ def get_recovery_status(
 @router.post("/run")
 def run_simulation(
     payload: Dict[str, Any] = Body(...),
-    db: Session = Depends(get_db)
+    current_user: User = Depends(require_engineer),
+    db: Session = Depends(get_db),
 ):
     scenario_type = payload.get("scenario_type", "vlan_removed_from_trunk")
     target_name = payload.get("target_name", "HQ-Access-SW-02")
@@ -90,6 +92,7 @@ def compare_before_after_state(
 def get_blast_radius(
     target_type: str = "vlan",
     target_id: str = "HQ-Access-SW-02",
+    current_user: User = Depends(require_viewer),
     db: Session = Depends(get_db)
 ):
     return BlastRadiusEngine.calculate_blast_radius(db, target_type, target_id)

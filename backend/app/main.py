@@ -143,6 +143,24 @@ app.include_router(system_router)
 
 @app.websocket("/ws")
 async def websocket_endpoint(websocket: WebSocket):
+    from app.core.security import verify_jwt_token, TokenSecurityError
+
+    token = websocket.query_params.get("token")
+    if not token:
+        auth_header = websocket.headers.get("authorization", "")
+        if auth_header.lower().startswith("bearer "):
+            token = auth_header[7:].strip()
+
+    if not token:
+        await websocket.close(code=1008)
+        return
+
+    try:
+        verify_jwt_token(token)
+    except TokenSecurityError:
+        await websocket.close(code=1008)
+        return
+
     await ws_manager.connect(websocket)
     try:
         while True:
